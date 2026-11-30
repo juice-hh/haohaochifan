@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261130-1">
+<link rel="stylesheet" href="./mobile.css?v=20261130-2">
 <link rel="stylesheet" href="./album.css?v=20261127-6">
 <title>好好吃饭 一种食物</title>
 <script src="./support.js?v=20261125"></script>
@@ -23,7 +23,7 @@
 <x-dc>
 <main class="screen screen--tabs food-screen">
   <header class="app-toolbar food-toolbar">
-    <a class="app-icon-button" href="{{backHref}}" aria-label="返回饭相册"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></a>
+    <a class="app-icon-button" href="{{backHref}}" aria-label="{{backLabel}}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></a>
     <h1 class="food-title">{{name}}</h1>
   </header>
 
@@ -77,7 +77,9 @@ class Component extends DCLogic {
   renderVals() {
     const name = this.name;
     const entry = Insights.foods().find((f) => f.name === name);
-    const base = { name, navDate: Journal.today, backHref: Journal.link("Album", Journal.today, { view: "food" }) };
+    const fromLove = Journal.params.get("returnTo") === "Love";
+    const base = { name, navDate: Journal.today, backLabel: fromLove ? "返回我爱吃的" : "返回饭相册",
+      backHref: fromLove ? Journal.link("Love", Journal.today) : Journal.link("Album", Journal.today, { view: "food" }) };
     if (!entry) return { ...base, food: null, missing: true, againHref: "" };
     const kinds = { breakfast: "早饭", lunch: "午饭", dinner: "晚饭", snack: "加餐" };
     const warn = (id) => id === "afternoonSleepy" || Journal.mealFeelings.find((x) => x.id === id)?.tone === "warn";
@@ -128,7 +130,7 @@ class Component extends DCLogic {
         headline: usual ? "常在" + usual + "吃" : "记过 " + entry.count + " 次",
         facts, after, noFeelings: !after, tip, times, swipe: times.length > 3
       },
-      againHref: Journal.link("Record", Journal.today, { returnTo: "Album", name: latest.meal.name || name, ...(againKind ? { kind: againKind } : {}) })
+      againHref: Journal.link("Record", Journal.today, { returnTo: fromLove ? "Love" : "Album", name: latest.meal.name || name, ...(againKind ? { kind: againKind } : {}) })
     };
   }
 }
