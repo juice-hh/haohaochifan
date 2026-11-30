@@ -7,13 +7,14 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261127-27">
+<link rel="stylesheet" href="./mobile.css?v=20261130-1">
 <title>好好吃饭 我的目标</title>
 <script src="./support.js?v=20261125"></script>
 <script src="./journal.js?v=20261127-5"></script>
 <script src="./navigation.js?v=20261127-3"></script>
 <script src="./app-icons.js?v=20261127-1"></script>
 <script src="./interactions.js?v=20261125"></script>
+<script src="./record-sheets.js?v=20261127-5"></script>
 </head>
 <body>
 <x-dc>
@@ -23,71 +24,107 @@ body{margin:0}
 a{color:#6F6A78;text-decoration:none}a:hover{color:#2A2633}
 </style>
 </helmet>
-<div class="screen screen--tabs" style="background: #F3F2EF; color: #2A2633; font-family: -apple-system, system-ui, 'PingFang SC', sans-serif; display: flex; flex-direction: column; gap: 12px">
+<div class="screen screen--tabs goal-screen" style="background: #F3F2EF; color: #2A2633; font-family: -apple-system, system-ui, 'PingFang SC', sans-serif; display: flex; flex-direction: column; gap: 12px">
   <header class="page-header">
     <h1 class="page-title">我的目标</h1>
   </header>
-  <p class="page-header-note page-subtitle">好好吃饭，才能好好生活。</p>
+  <p class="page-header-note page-subtitle">吃得舒服，人就会慢慢轻盈。</p>
 
-  <section class="goal-card goal-focus-card" aria-labelledby="diet-focus-heading">
-    <div><h2 id="diet-focus-heading">饮食关注</h2><strong>{{focusLabel}}</strong></div>
-    <p class="goal-note">{{focusHint}}</p>
-    <a class="app-text-button" href="{{settingsHref}}">调整饮食关注 ›</a>
-  </section>
-
-  <section class="goal-card" aria-labelledby="goal-weight-heading">
-    <h2 id="goal-weight-heading">体重变化</h2>
-    <sc-if value="{{hasWeight}}">
-      <p class="goal-current">{{currentWeight}} <small>kg</small></p>
-      <span class="goal-note">{{weightDate}}</span>
-      <sc-if value="{{hasWeightChart}}"><svg class="goal-weight-trend" viewBox="0 0 280 64" width="100%" height="64" role="img" aria-label="近四周体重趋势">
-        <polyline points="{{weightLine}}" fill="none" stroke="#8067d5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></polyline>
-        <sc-for list="{{weightPoints}}" as="p"><circle cx="{{p.x}}" cy="{{p.y}}" r="3.5"></circle></sc-for>
-      </svg></sc-if>
+  <!-- How the week felt comes first: it is what the goals are for. -->
+  <section class="goal-card goal-feel" aria-labelledby="goal-feel-heading">
+    <div class="goal-row"><h2 id="goal-feel-heading">最近 7 天的感觉</h2><span class="goal-meta">{{feelRange}}</span></div>
+    <sc-if value="{{feelKnown}}">
+      <p class="goal-feel-count"><strong>{{goodDays}}</strong><span>天轻盈或有精神</span></p>
     </sc-if>
-    <sc-if value="{{noWeight}}"><p class="goal-note">还没有体重记录。</p></sc-if>
-    <sc-if value="{{savedTarget}}"><p class="goal-note">目标 {{savedTarget}} kg <sc-if value="{{weightDistance}}"> / {{weightDistance}}</sc-if></p></sc-if>
+    <ol class="goal-feel-days">
+      <sc-for list="{{feelDays}}" as="d">
+        <li><a href="{{d.href}}" data-state="{{d.state}}" data-today="{{d.today}}" data-future="{{d.future}}" aria-label="{{d.label}}">
+          <span class="goal-feel-dot"><sc-if value="{{d.icon}}"><hh-icon name="{{d.icon}}" size="18"></hh-icon></sc-if></span>
+          <small>{{d.name}}</small>
+        </a></li>
+      </sc-for>
+    </ol>
+    <p class="goal-note goal-feel-note">{{feelNote}}</p>
   </section>
 
-  <section class="goal-card movement-card" id="movement">
-    <div class="movement-heading"><h2>{{movementTitle}}</h2><strong>{{movementSummary}}</strong></div>
-    <sc-if value="{{movementProgress}}"><div class="movement-progress" role="progressbar" aria-label="本周运动目标" aria-valuemin="0" aria-valuemax="{{movementProgress.target}}" aria-valuenow="{{movementProgress.current}}"><span style="{{movementProgress.style}}"></span></div></sc-if>
-    <div class="focus-chart movement-chart">
-      <sc-for list="{{movementDays}}" as="day">
-        <button type="button" aria-pressed="{{day.selected}}" aria-label="{{day.label}}" onClick="{{day.pick}}">
-          <span class="focus-chart-track" aria-hidden="true"><span class="focus-chart-bar" data-known="{{day.known}}" style="{{day.style}}"></span></span>
-          <span>{{day.name}}</span>
-        </button>
+  <section class="goal-card goal-habits" aria-labelledby="goal-habit-heading">
+    <div class="goal-row"><h2 id="goal-habit-heading">想养成的习惯</h2><span class="goal-meta">{{habitMeta}}</span></div>
+    <sc-if value="{{ownHabit}}"><p class="goal-own-habit"><hh-icon name="heart" size="16"></hh-icon><span>{{ownHabit}}</span></p></sc-if>
+    <ul class="goal-habit-list">
+      <sc-for list="{{habits}}" as="h">
+        <li class="goal-habit" data-on="{{h.on}}">
+          <span class="goal-habit-icon" aria-hidden="true"><hh-icon name="{{h.icon}}" size="20"></hh-icon></span>
+          <span class="goal-habit-text"><strong>{{h.label}}</strong><small>{{h.detail}}</small></span>
+          <button type="button" class="goal-habit-toggle" aria-pressed="{{h.on}}" aria-label="{{h.aria}}" onClick="{{h.toggle}}">{{h.action}}</button>
+        </li>
+      </sc-for>
+    </ul>
+  </section>
+
+  <section class="goal-card goal-move" id="movement" aria-labelledby="goal-move-heading">
+    <div class="goal-row"><h2 id="goal-move-heading">本周运动</h2><span class="goal-meta goal-move-total"><strong>{{moveTotal}}</strong>{{moveTarget}} 分钟</span></div>
+    <sc-if value="{{moveProgress}}"><div class="movement-progress" role="progressbar" aria-label="本周运动目标" aria-valuemin="0" aria-valuemax="{{moveProgress.target}}" aria-valuenow="{{moveProgress.current}}"><span style="{{moveProgress.style}}"></span></div></sc-if>
+    <div class="goal-move-chart" role="img" aria-label="{{moveAria}}">
+      <sc-for list="{{moveDays}}" as="d">
+        <div class="goal-move-day" data-today="{{d.today}}">
+          <span class="goal-move-bar">
+            <sc-for list="{{d.parts}}" as="p"><i data-type="{{p.type}}" style="{{p.style}}"></i></sc-for>
+          </span>
+          <small>{{d.name}}</small>
+        </div>
       </sc-for>
     </div>
-    <form onSubmit="{{saveMovement}}" class="movement-form">
-      <label for="movement-minutes">{{movementDateLabel}}运动分钟</label>
-      <div><input id="movement-minutes" enterkeyhint="done" type="number" min="0" max="1440" step="1" inputmode="numeric" value="{{minutes}}" onInput="{{setMinutes}}" placeholder="未记录"><button type="submit" class="plan-action" aria-disabled="{{futureMovement}}">保存运动</button></div>
-      <p class="goal-note" role="status">{{movementMessage}}</p>
-    </form>
+    <ul class="goal-move-legend" aria-hidden="true">
+      <li data-type="aerobic">有氧 {{moveAerobic}}</li><li data-type="strength">力量 {{moveStrength}}</li><li data-type="stretch">舒展 {{moveStretch}}</li>
+    </ul>
+    <button type="button" class="goal-move-add" onClick="{{addExercise}}"><hh-icon name="plus" size="16"></hh-icon>记一次运动</button>
   </section>
 
-  <form class="goal-card" onSubmit="{{save}}">
-    <h2>设个自己的目标</h2>
-    <label class="goal-field">
-      <span>想养成的习惯</span>
-      <input onKeyDown="{{nextField}}" enterkeyhint="next" type="text" maxlength="80" placeholder="比如每周给自己做三顿饭" value="{{habit}}" onInput="{{setHabit}}">
-    </label>
-    <label class="goal-field">
-      <span>目标体重（kg，选填）</span>
-      <input id="goal-weight" enterkeyhint="done" type="text" inputmode="decimal" maxlength="7" placeholder="填写你自己的目标" value="{{target}}" onInput="{{setTarget}}">
-    </label>
-    <label class="goal-field">
-      <span>每日热量目标（kcal，选填）</span>
-      <input id="kcal-target" enterkeyhint="done" type="number" inputmode="numeric" min="500" max="6000" step="1" placeholder="比如 1800" value="{{kcalTarget}}" onInput="{{setKcalTarget}}">
-    </label>
-    <label class="goal-field">
-      <span>每周运动目标（分钟，选填）</span>
-      <input id="movement-target" enterkeyhint="done" type="number" inputmode="numeric" min="1" max="10080" step="1" placeholder="比如 90" value="{{movementTarget}}" onInput="{{setMovementTarget}}">
-    </label>
-    <button type="submit" class="plan-action goal-save">{{saveLabel}}</button>
-    <p class="goal-note" role="status">{{message}}</p>
-  </form>
+  <section class="goal-card goal-weight" aria-labelledby="goal-weight-heading">
+    <div class="goal-row"><h2 id="goal-weight-heading">体重</h2><a class="goal-link" href="{{weighHref}}">称一下 ›</a></div>
+    <sc-if value="{{hasWeight}}">
+      <div class="goal-weight-body">
+        <p class="goal-weight-now"><strong>{{currentWeight}}</strong><small>kg</small></p>
+        <p class="goal-weight-side">{{weightDate}}<sc-if value="{{weightDistance}}"><br><b>{{weightDistance}}</b></sc-if></p>
+      </div>
+      <sc-if value="{{hasWeightChart}}"><svg class="goal-weight-trend" viewBox="0 0 280 48" width="100%" height="48" role="img" aria-label="近四周体重趋势">
+        <polyline points="{{weightLine}}" fill="none" stroke="#8C7BE0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></polyline>
+        <sc-for list="{{weightPoints}}" as="p"><circle cx="{{p.x}}" cy="{{p.y}}" r="3"></circle></sc-for>
+      </svg></sc-if>
+    </sc-if>
+    <sc-if value="{{noWeight}}"><p class="goal-note">还没有体重记录。体重只是长期参考，不用天天称。</p></sc-if>
+  </section>
+
+  <a class="goal-card goal-focus" href="{{settingsHref}}">
+    <span class="goal-focus-text"><small>饮食关注</small><strong>{{focusLabel}}</strong></span>
+    <span class="goal-link">调整 ›</span>
+  </a>
+
+  <details class="goal-card goal-edit">
+    <summary><span>调整目标</span><small>{{editSummary}}</small></summary>
+    <form onSubmit="{{save}}">
+      <label class="goal-field">
+        <span>我自己的一句目标</span>
+        <input onKeyDown="{{nextField}}" enterkeyhint="next" type="text" maxlength="80" placeholder="比如每周给自己做三顿饭" value="{{habit}}" onInput="{{setHabit}}">
+      </label>
+      <div class="goal-field-pair">
+        <label class="goal-field">
+          <span>每周运动（分钟）</span>
+          <input id="movement-target" enterkeyhint="done" type="number" inputmode="numeric" min="1" max="10080" step="1" placeholder="比如 90" value="{{movementTarget}}" onInput="{{setMovementTarget}}">
+        </label>
+        <label class="goal-field">
+          <span>目标体重（kg）</span>
+          <input id="goal-weight" enterkeyhint="done" type="text" inputmode="decimal" maxlength="7" placeholder="选填" value="{{target}}" onInput="{{setTarget}}">
+        </label>
+      </div>
+      <label class="goal-field">
+        <span>每日热量参考（kcal，选填）</span>
+        <input id="kcal-target" enterkeyhint="done" type="number" inputmode="numeric" min="500" max="6000" step="1" placeholder="比如 1800" value="{{kcalTarget}}" onInput="{{setKcalTarget}}">
+      </label>
+      <button type="submit" class="plan-action goal-save">{{saveLabel}}</button>
+      <p class="goal-note" role="status">{{message}}</p>
+    </form>
+  </details>
   <journal-nav page="Goal" date="{{navDate}}"></journal-nav>
 </div>
 </x-dc>
@@ -97,41 +134,21 @@ class Component extends DCLogic {
     super(props);
     this.latest = Journal.latestWeight();
     this.goal = Journal.readGoal();
-    const date = Journal.selected();
-    const movementDate = date > Journal.today ? Journal.today : date;
-    this.week = Journal.weekStart(movementDate);
+    this.week = Journal.weekStart(Journal.today);
     this.state = {
       habit: this.goal.habit,
       target: this.goal.weight === null ? "" : Journal.formatWeight(this.goal.weight),
       message: "",
       movementTarget: this.goal.movement ?? "",
       kcalTarget: this.goal.kcal ?? "",
-      movementDate,
-      minutes: Journal.movementOn(movementDate) ?? "",
-      movementMessage: ""
+      habits: Journal.readHabits(),
+      tick: 0
     };
     JournalUI.guardNavigation(() =>
       this.state.habit.trim() !== this.goal.habit ||
       (this.state.target.trim() ? Journal.parseWeight(this.state.target) !== this.goal.weight || this.goal.weight === null : this.goal.weight !== null) ||
       String(this.state.movementTarget) !== String(this.goal.movement ?? "") ||
-      String(this.state.kcalTarget) !== String(this.goal.kcal ?? "") ||
-      String(this.state.minutes) !== String(Journal.movementOn(this.state.movementDate) ?? ""));
-  }
-
-  saveMovement(event) {
-    event.preventDefault();
-    const { minutes, movementDate } = this.state;
-    if (movementDate > Journal.today) return;
-    if (minutes === "") {
-      this.setState({ movementMessage: "请输入运动分钟数，休息日可填 0。" });
-      return;
-    }
-    try {
-      Journal.saveMovement(movementDate, Number(minutes));
-      this.setState({ movementMessage: "运动已记录" });
-    } catch (error) {
-      this.setState({ movementMessage: error.message });
-    }
+      String(this.state.kcalTarget) !== String(this.goal.kcal ?? ""));
   }
 
   save(event) {
@@ -170,63 +187,120 @@ class Component extends DCLogic {
     }
   }
 
+  // This week's evidence for each suggested habit, counted from the record book.
+  habitDetail(id, days) {
+    if (id === "walkAfterDinner") {
+      const n = days.reduce((sum, date) => sum + Journal.exercisesOn(date).filter((item) => item.afterMeal && item.at >= 1020).length, 0);
+      return n ? "这周饭后走了 " + n + " 次" : "这周还没记饭后走走";
+    }
+    if (id === "strengthTwice") {
+      const n = days.reduce((sum, date) => sum + Journal.movementSummary(date).strengthCount, 0);
+      return "这周 " + Math.min(n, 2) + " / 2 次" + (n >= 2 ? "，做到了" : "");
+    }
+    if (id === "earlyLastBite") {
+      const counted = days.filter((date) => Journal.readMeals(date).length);
+      if (!counted.length) return "记下晚饭后就能看到";
+      const early = counted.filter((date) => Math.max(...Journal.readMeals(date).map(Journal.mealMinutes)) < 1380).length;
+      return "这周 " + early + " / " + counted.length + " 天做到";
+    }
+    return "";
+  }
+
   renderVals() {
-    const focus = Journal.readDietFocus();
-    const movementDays = Array.from({length: 7}, (_, i) => {
-      const date = Journal.addDays(this.week, i);
-      return { date, minutes: Journal.movementOn(date) };
+    const today = Journal.today;
+    const weekDays = Array.from({length: 7}, (_, i) => Journal.addDays(this.week, i));
+    const pastDays = weekDays.filter((date) => date <= today);
+    const stateOf = (id) => Journal.states.find((item) => item.id === id);
+
+    // How the last seven days felt, so Monday is not an empty card
+    const feelDates = Array.from({length: 7}, (_, i) => Journal.addDays(today, i - 6));
+    const states = feelDates.map((date) => Journal.stateOn(date));
+    const known = states.filter(Boolean);
+    const goodDays = known.filter((id) => stateOf(id).tone === "good").length;
+    const lowDays = known.filter((id) => stateOf(id).tone === "low").length;
+    const feelNote = !known.length ? "每天在本周页点一下感觉，这里会看到一周的变化。"
+      : goodDays >= lowDays * 2 && goodDays >= 2 ? "身体挺舒服的，留意一下这几天吃了什么。"
+      : lowDays > goodDays ? "犯困或浮肿多了些，晚饭清淡一点、饭后走走会有帮助。"
+      : "记了 " + known.length + " 天。多记几天，变化会更清楚。";
+
+    // Habits: picked ones first, with this week's progress
+    const picked = this.state.habits;
+    const habits = [...Journal.habitOptions].sort((a, b) => Number(picked.includes(b.id)) - Number(picked.includes(a.id))).map((item) => {
+      const on = picked.includes(item.id);
+      return {
+        ...item, on: String(on), detail: on ? this.habitDetail(item.id, pastDays) : item.hint,
+        action: on ? "已加入" : "加入", aria: (on ? "移除习惯 " : "加入习惯 ") + item.label,
+        toggle: () => { Journal.toggleHabit(item.id); this.setState({ habits: Journal.readHabits() }); }
+      };
     });
-    const maxMinutes = Math.max(1, ...movementDays.map(day => day.minutes ?? 0));
-    const total = movementDays.reduce((sum, day) => sum + (day.minutes ?? 0), 0);
+
+    // Movement, read from the record book's exercise sessions plus older minute-only days
+    const summaries = weekDays.map((date) => Journal.movementSummary(date));
+    const total = summaries.reduce((sum, item) => sum + item.total, 0);
+    const sumOf = (key) => summaries.reduce((sum, item) => sum + item[key], 0);
+    const maxDay = Math.max(30, ...summaries.map((item) => item.total));
     const target = this.goal.movement;
+
+    // Weight, a quiet long-term reference
     const weights = Array.from({length: 28}, (_, i) => {
-      const weight = Journal.savedWeight(Journal.addDays(Journal.today, i - 27));
+      const weight = Journal.savedWeight(Journal.addDays(today, i - 27));
       return weight === null ? [] : [{i, weight}];
     }).flat();
     const low = Math.min(...weights.map(item => item.weight));
     const span = Math.max(70, Math.max(...weights.map(item => item.weight)) - low);
-    // Spread recorded days across the width so a few recent weighings stay readable.
     const first = weights[0]?.i ?? 0, days = Math.max(6, 27 - first);
     const weightPoints = weights.map(item => ({
-      x: Math.round(8 + (item.i - (27 - days)) / days * 264),
-      y: Math.round(56 - (item.weight - low) / span * 48)
+      x: Math.round(6 + (item.i - (27 - days)) / days * 268),
+      y: Math.round(42 - (item.weight - low) / span * 36)
     }));
+    const focus = Journal.readDietFocus();
+    const g = this.goal;
+    const editParts = [g.movement ? "运动 " + g.movement + " 分钟" : "", g.weight !== null ? "体重 " + Journal.formatWeight(g.weight) : "", g.kcal ? g.kcal + " kcal" : ""].filter(Boolean);
+
     return {
       navDate: Journal.selected(),
       ...this.state,
-      focusLabel: focus.label, focusHint: focus.hint,
-      settingsHref: Journal.link("Settings", Journal.selected(), {returnTo: "Goal"}),
-      movementDays: movementDays.map(({date, minutes}) => ({
-        selected: date === this.state.movementDate, name: Journal.dayName(date).slice(1), known: minutes !== null,
-        style: "--chart-color:#8769d8;--bar-height:" + (minutes ?? 0) / maxMinutes * 100 + "%",
-        label: Journal.shortDate(date) + "，" + (minutes === null ? "未记录" : minutes + " 分钟"),
-        pick: async () => {
-          if (String(this.state.minutes) !== String(Journal.movementOn(this.state.movementDate) ?? "") &&
-              !await JournalUI.confirmAction({ title: "放弃未保存的运动记录？", confirmLabel: "放弃" })) return;
-          this.setState({ movementDate: date, minutes: minutes ?? "", movementMessage: "" });
-        }
-      })),
-      movementTitle: this.week === Journal.weekStart(Journal.today) ? "本周运动" : Journal.shortDate(this.week) + "这周的运动",
-      movementSummary: total + (target ? " / " + target : "") + " 分钟",
-      movementProgress: target ? { target, current: Math.min(total, target), style: "width:" + Math.min(100, total / target * 100) + "%" } : null,
-      movementDateLabel: Journal.shortDate(this.state.movementDate),
-      futureMovement: this.state.movementDate > Journal.today,
-      setMinutes: (event) => this.setState({ minutes: event.target.value, movementMessage: "" }),
-      setMovementTarget: (event) => this.setState({ movementTarget: event.target.value, message: "" }),
-      setKcalTarget: (event) => this.setState({ kcalTarget: event.target.value, message: "" }),
-      saveMovement: (event) => this.saveMovement(event),
+      feelRange: Journal.shortDate(feelDates[0]) + " – 今天",
+      feelKnown: known.length > 0, goodDays, feelNote,
+      feelDays: feelDates.map((date, i) => {
+        const id = states[i];
+        return {
+          href: Journal.link("Day", date), state: id ?? "none", icon: id ?? "",
+          today: String(date === today), future: String(date > today), name: date === today ? "今" : Journal.dayName(date).slice(1),
+          label: Journal.shortDate(date) + "，" + (date > today ? "还没到" : id ? stateOf(id).label : "未记录")
+        };
+      }),
+      ownHabit: g.habit,
+      habitMeta: picked.length ? "已加入 " + picked.length + " 个" : "挑一个试试",
+      habits,
+      moveTotal: total, moveTarget: target ? " / " + target : "",
+      moveProgress: target ? { target, current: Math.min(total, target), style: "width:" + Math.min(100, total / target * 100) + "%" } : null,
+      moveAerobic: sumOf("aerobic"), moveStrength: sumOf("strength"), moveStretch: sumOf("stretch"),
+      moveAria: "本周运动 " + total + " 分钟",
+      moveDays: weekDays.map((date, i) => {
+        const s = summaries[i];
+        const parts = [["stretch", s.stretch], ["strength", s.strength], ["aerobic", s.aerobic + s.legacy]]
+          .filter(([, m]) => m > 0).map(([type, m]) => ({ type, style: "height:" + (m / maxDay * 100) + "%" }));
+        return { name: Journal.dayName(date).slice(1), today: String(date === today), parts };
+      }),
+      addExercise: async () => { if (await RecordSheets.exercise(today)) this.setState({ tick: this.state.tick + 1 }); },
+      weighHref: Journal.link("Weigh", today, { returnTo: "Goal" }),
       hasWeightChart: weights.length > 1,
       weightPoints, weightLine: weightPoints.map(p => p.x + "," + p.y).join(" "),
-      weightDistance: this.latest && this.goal.weight !== null ? "相差 " + Journal.formatWeight(Math.abs(this.latest.weight - this.goal.weight)) + " kg" : "",
+      weightDistance: this.latest && g.weight !== null ? (Math.abs(this.latest.weight - g.weight) < 0.05 ? "到目标了" : "离目标 " + Journal.formatWeight(Math.abs(this.latest.weight - g.weight)) + " kg") : "",
       hasWeight: Boolean(this.latest),
       noWeight: !this.latest,
       currentWeight: this.latest ? Journal.formatWeight(this.latest.weight) : "",
       weightDate: this.latest ? Journal.shortDate(this.latest.date) + "记录" : "",
-      savedTarget: this.goal.weight === null ? "" : Journal.formatWeight(this.goal.weight),
-      nextField: (event) => { if (event.key === "Enter" && !event.isComposing && event.keyCode !== 229) { event.preventDefault(); document.getElementById("goal-weight").focus(); } },
+      focusLabel: focus.label,
+      settingsHref: Journal.link("Settings", Journal.selected(), {returnTo: "Goal"}),
+      editSummary: editParts.join(" · ") || "还没设",
+      nextField: (event) => { if (event.key === "Enter" && !event.isComposing && event.keyCode !== 229) { event.preventDefault(); document.getElementById("movement-target").focus(); } },
       saveLabel: this.state.message === "目标已保存" ? "已保存" : "保存目标",
       setHabit: (event) => this.setState({ habit: event.target.value, message: "" }),
       setTarget: (event) => this.setState({ target: event.target.value, message: "" }),
+      setMovementTarget: (event) => this.setState({ movementTarget: event.target.value, message: "" }),
+      setKcalTarget: (event) => this.setState({ kcalTarget: event.target.value, message: "" }),
       save: (event) => this.save(event)
     };
   }

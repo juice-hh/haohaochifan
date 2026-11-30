@@ -2167,3 +2167,93 @@ html:has(.screen--tabs), html:has(.day-screen) { scroll-padding-bottom: calc(110
 .state-row-text small { overflow: visible; text-overflow: clip; }
 .screen--week > .focus-trend { display: none; }
 .screen .app-switch { min-height: 0; height: 32px; width: 52px; }
+
+/* ---------- 我的目标 (2026-11-30): feel first, habits, movement, then weight ---------- */
+.goal-screen { gap: 12px !important; }
+.goal-screen .goal-card { align-items: stretch; gap: 12px; padding: 20px; border-radius: 28px; box-shadow: var(--hh-shadow); }
+.goal-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.goal-meta { color: var(--hh-muted); font: 700 12px var(--hh-num); }
+.goal-link { color: var(--hh-purple-deep) !important; font-size: 13px; font-weight: 750; }
+
+.goal-feel { background: linear-gradient(160deg, #F3FAF6 0%, #FFFFFF 55%) !important; }
+.goal-feel-count { display: flex; align-items: baseline; gap: 6px; margin: -2px 0 0; }
+.goal-feel-count strong { color: var(--rb-green-deep); font: 800 40px/1 var(--hh-num); }
+.goal-feel-count span { color: var(--hh-ink); font-size: 14px; font-weight: 700; }
+.goal-feel-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.goal-feel-days a { display: grid; justify-items: center; gap: 5px; min-height: 44px; color: var(--hh-muted); font-size: 11px; font-weight: 700; }
+.goal-feel-dot { display: grid; place-items: center; width: 36px; height: 36px; max-width: 100%; aspect-ratio: 1; border-radius: 50%; background: #F1EEE9; color: #fff; }
+.goal-feel-days a[data-future="true"] .goal-feel-dot { background: transparent; box-shadow: inset 0 0 0 1.5px #E7E3DC; }
+.goal-feel-days a[data-today="true"] small { color: var(--hh-ink); }
+.goal-feel-days a[data-today="true"] .goal-feel-dot { outline: 2px solid var(--hh-ink); outline-offset: 2px; }
+.goal-feel-days a[data-state="light"] .goal-feel-dot { background: var(--rb-green); }
+.goal-feel-days a[data-state="spirit"] .goal-feel-dot { background: var(--rb-yellow); }
+.goal-feel-days a[data-state="ok"] .goal-feel-dot { background: #B9B2A8; }
+.goal-feel-days a[data-state="sleepy"] .goal-feel-dot { background: var(--rb-violet); }
+.goal-feel-days a[data-state="puffy"] .goal-feel-dot { background: var(--rb-blue); }
+.goal-feel-note { line-height: 1.55; }
+
+.goal-own-habit { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 16px; background: var(--rb-rose-soft); color: var(--rb-rose-deep); font-size: 14px; font-weight: 750; }
+.goal-habit-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.goal-habit { display: flex; align-items: center; gap: 12px; min-height: 56px; border-top: 1px solid var(--hh-line); }
+.goal-habit:first-child { border-top: 0; }
+.goal-habit-icon { display: grid; place-items: center; flex: 0 0 38px; height: 38px; border-radius: 13px; background: #F3F1EC; color: var(--hh-muted); }
+.goal-habit[data-on="true"] .goal-habit-icon { background: var(--rb-green-soft); color: var(--rb-green-deep); }
+.goal-habit-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.goal-habit-text strong { font-size: 14px; }
+.goal-habit-text small { color: var(--hh-muted); font-size: 12px; }
+.goal-habit[data-on="true"] .goal-habit-text small { color: var(--rb-green-deep); font-weight: 700; }
+.goal-habit-toggle { flex: none; min-width: 64px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--hh-purple-soft); color: var(--hh-purple-deep); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.goal-habit-toggle[aria-pressed="true"] { background: transparent; color: var(--hh-muted); box-shadow: inset 0 0 0 1px var(--hh-line); }
+/* Keep a 44px tap target around the smaller pill. */
+.goal-habit-toggle { position: relative; }
+.goal-habit-toggle::after { content: ""; position: absolute; inset: -4px; }
+
+.goal-move-total { color: var(--hh-muted); font-size: 13px; }
+.goal-move-total strong { color: var(--hh-ink); font-size: 22px; margin-right: 1px; }
+.goal-move-chart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; height: 96px; }
+.goal-move-day { display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 5px; color: var(--hh-muted); font-size: 11px; font-weight: 700; }
+.goal-move-day[data-today="true"] { color: var(--hh-ink); }
+.goal-move-bar { display: flex; flex-direction: column; justify-content: flex-end; width: min(18px, 70%); height: 100%; border-radius: 999px; background: #F3F1EC; overflow: hidden; }
+.goal-move-bar i { display: block; min-height: 4px; }
+.goal-move-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; color: var(--hh-muted); font: 700 12px var(--hh-num); }
+.goal-move-legend li { display: inline-flex; align-items: center; gap: 5px; }
+.goal-move-legend li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.goal-move-bar i[data-type="aerobic"], .goal-move-legend li[data-type="aerobic"]::before { background: var(--rb-green); }
+.goal-move-bar i[data-type="strength"], .goal-move-legend li[data-type="strength"]::before { background: var(--rb-orange); }
+.goal-move-bar i[data-type="stretch"], .goal-move-legend li[data-type="stretch"]::before { background: var(--rb-violet); }
+.goal-move .movement-progress { background: #F0EDE7; }
+.goal-move .movement-progress span { background: var(--rb-green); }
+.goal-move-add { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; border: 0; border-radius: 999px; background: var(--hh-purple-soft); color: var(--hh-purple-deep); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+
+.goal-weight-body { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.goal-weight-now { display: flex; align-items: baseline; gap: 4px; margin: 0; }
+.goal-weight-now strong { color: var(--hh-ink); font: 800 30px/1 var(--hh-num); }
+.goal-weight-now small { color: var(--hh-muted); font-size: 13px; font-weight: 700; }
+.goal-weight-side { margin: 0; color: var(--hh-muted); font-size: 12px; text-align: right; line-height: 1.5; }
+.goal-weight-side b { color: var(--hh-purple-deep); }
+.goal-screen .goal-weight-trend { height: 48px; background: none; }
+.goal-screen .goal-weight-trend circle { fill: #fff; stroke: #8C7BE0; stroke-width: 2; }
+
+.goal-screen .goal-focus { flex-direction: row; align-items: center; justify-content: space-between; padding: 16px 20px; color: var(--hh-ink) !important; }
+.goal-focus-text { display: flex; align-items: baseline; gap: 10px; }
+.goal-focus-text small { color: var(--hh-muted); font-size: 13px; font-weight: 700; }
+.goal-focus-text strong { font-size: 15px; }
+
+.goal-edit { display: block !important; padding: 0 20px !important; }
+.goal-edit > summary { display: flex; align-items: center; gap: 10px; min-height: 56px; list-style: none; cursor: pointer; font-size: 15px; font-weight: 750; }
+.goal-edit > summary::-webkit-details-marker { display: none; }
+.goal-edit > summary small { margin-left: auto; color: var(--hh-muted); font-size: 12px; font-weight: 600; text-align: right; }
+.goal-edit > summary::after { content: ''; flex: none; width: 6px; height: 6px; border-right: 1.5px solid #8C849D; border-bottom: 1.5px solid #8C849D; transform: rotate(45deg); margin: 0 2px 4px 0; }
+.goal-edit[open] > summary::after { transform: rotate(225deg); margin-bottom: 0; }
+.goal-edit form { display: grid; gap: 12px; padding-bottom: 20px; }
+.goal-field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.goal-edit .goal-field { font-size: 13px; }
+.goal-edit .goal-save { min-height: 50px !important; }
+.goal-edit .goal-note:empty { display: none; }
+@media (max-width: 350px) {
+  .goal-screen .goal-card { padding: 16px; }
+  .goal-field-pair { grid-template-columns: 1fr; }
+  .goal-feel-dot { width: 30px; height: 30px; }
+}
+.goal-edit > summary > span { flex: none; white-space: nowrap; }
+@media (max-width: 350px) { .goal-habit-toggle { min-width: 56px; padding: 0 10px; } .goal-habit { gap: 10px; } }
