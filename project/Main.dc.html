@@ -7,17 +7,18 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261203-2">
+<link rel="stylesheet" href="./mobile.css?v=20261203-3">
 <title>好好吃饭 周视图</title>
 <script src="./support.js?v=20261125"></script>
-<script src="./journal.js?v=20261203-2"></script>
+<script src="./journal.js?v=20261203-3"></script>
 <script src="./meal-slots.js?v=20261201-1"></script>
 <script src="./interactions.js?v=20261125"></script>
 <script src="./navigation.js?v=20261203-2"></script>
 <script src="./nutrition-visual.js?v=20261127-1"></script>
 <script src="./app-icons.js?v=20261202-1"></script>
 <script src="./food-stickers.js?v=20261127-1"></script>
-<script src="./insights.js?v=20261203-2"></script>
+<script src="./insights.js?v=20261203-3"></script>
+<script src="./goal-visuals.js?v=20261203-3"></script>
 <script src="./record-sheets.js?v=20261203-2"></script>
 <script src="./week-share.js?v=20261202-1"></script>
 </head>
@@ -67,6 +68,13 @@ a{color:#2A2633;text-decoration:none}a:hover{color:#000000}
     </div>
   </header>
   <sc-if value="{{weekLead}}"><p class="week-lead">{{weekLead.before}}<strong>{{weekLead.strong}}</strong>{{weekLead.after}}</p></sc-if>
+  <sc-if value="{{saveEcho}}">
+    <div class="gv-echo-ribbon" role="status">
+      <hh-icon name="{{saveEcho.icon}}" size="15"></hh-icon>
+      <span>{{saveEcho.text}}</span>
+      <button type="button" class="gv-echo-close" onClick="{{dismissEcho}}" aria-label="收起提示"><hh-icon name="close" size="13"></hh-icon></button>
+    </div>
+  </sc-if>
 
   <section class="week-calendar week-strip" data-empty-week="{{weekEmpty}}" aria-label="七天餐食与体重" onTouchstart="{{swipeStart}}" onTouchend="{{swipeEnd}}">
     <div class="week-calendar-grid">
@@ -247,10 +255,19 @@ a{color:#2A2633;text-decoration:none}a:hover{color:#000000}
               </sc-for>
               <a class="app-text-button" href="{{dish.editHref}}" aria-label="编辑{{dish.name}}所在的餐食">编辑这餐</a>
             </footer>
+            <sc-if value="{{dish.history}}">
+              <div class="gv-dish-history">
+                <span>吃过 {{dish.history.count}} 次</span>
+                <sc-for list="{{dish.history.icons}}" as="hi"><span class="gv-dish-hist-dot" data-state="{{hi}}"><hh-icon name="{{hi}}" size="13"></hh-icon></span></sc-for>
+              </div>
+            </sc-if>
             <sc-if value="{{dish.tip}}"><p class="dish-card-tip">{{dish.tip.lead}}<strong>{{dish.tip.strong}}</strong>{{dish.tip.after}}</p></sc-if>
           </section>
         </sc-if>
       </section>
+      <sc-if value="{{todayPulse}}">
+        <hh-today-pulse data-payload="{{todayPulse}}"></hh-today-pulse>
+      </sc-if>
       <sc-if value="{{stateRow}}">
         <div class="state-row" data-state="{{stateRow.current}}">
           <div class="state-row-head">
@@ -346,6 +363,11 @@ a{color:#2A2633;text-decoration:none}a:hover{color:#000000}
   <sc-if value="{{findingsWarmup}}">
     <p class="findings-warmup"><hh-icon name="bulb" size="18"></hh-icon><span>{{findingsWarmup}}</span></p>
   </sc-if>
+  <sc-if value="{{mealClock}}">
+    <section class="gv-clock-section" aria-label="本周三餐作息">
+      <hh-meal-clock data-payload="{{mealClock}}"></hh-meal-clock>
+    </section>
+  </sc-if>
 
   <sc-if value="{{focusTrend}}">
     <section class="focus-trend" data-open="{{trendOpen}}" aria-label="{{focusTrend.title}}">
@@ -390,17 +412,35 @@ class Component extends DCLogic {
   constructor(props) {
     super(props);
     const date = Journal.selected(Journal.today);
+    let saveEcho = null;
+    if (Journal.params.get("saved") === "1") {
+      try {
+        const raw = sessionStorage.getItem("hhcf-save-echo");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.text) saveEcho = { text: parsed.text, icon: parsed.icon || "light" };
+          sessionStorage.removeItem("hhcf-save-echo");
+        }
+      } catch {}
+    }
     const savedMessage = Journal.params.get("status") === "weighed"
       ? "已记下" + Journal.shortDate(date) + "的体重"
-      : Journal.params.get("saved") === "1" ? "已记到" + Journal.shortDate(date) : "";
-    this.state = { date, savedMessage, boardView: "all", foodKey: null, nutritionOpen: false, trendOpen: false };
-    if (savedMessage) history.replaceState(null, "", Journal.link("Main", date));
+      : !saveEcho && Journal.params.get("saved") === "1" ? "已记到" + Journal.shortDate(date) : "";
+    this.state = { date, savedMessage, saveEcho, boardView: "all", foodKey: null, nutritionOpen: false, trendOpen: false };
+    if (savedMessage || saveEcho) history.replaceState(null, "", Journal.link("Main", date));
     window.addEventListener("journalchange", () => this.refresh());
+    document.addEventListener("quickwalk", (event) => {
+      const targetDate = event.detail?.date || this.state.date;
+      try {
+        Journal.addExercise(targetDate, { type: "aerobic", minutes: 15, label: "饭后走走", afterMeal: true });
+        this.setState({ saveEcho: { icon: "walk", text: "已记下饭后走 15 分钟，下午会更稳" } });
+      } catch {}
+    });
   }
 
   select(date) {
     history.replaceState(null, "", Journal.link("Main", date));
-    this.setState({ date, savedMessage: "", foodKey: null });
+    this.setState({ date, savedMessage: "", saveEcho: null, foodKey: null });
   }
 
   refresh(changes = {}) {
@@ -543,9 +583,32 @@ class Component extends DCLogic {
       const summary = NutritionVisual.summary(selectedFood.energy,
         ["carb", "pro", "fat"].map((key) => selectedFood.nutrients?.[key]),
         Journal.readDietFocus().fields.map((key) => ({ key, label: Journal.focusNutrients[key], value: selectedFood.nutrients?.[key] })));
-      const sugarFocus = Journal.readDietFocus().id === "sugar";
+      const focusId = Journal.readDietFocus().id;
+      const sugarFocus = focusId === "sugar";
+      const addedSugar = NutritionVisual.known(selectedFood.nutrients?.addedSugar) ? Number(selectedFood.nutrients.addedSugar) : null;
+      const fiber = NutritionVisual.known(selectedFood.nutrients?.fiber) ? Number(selectedFood.nutrients.fiber) : null;
+      const pro = NutritionVisual.known(selectedFood.nutrients?.pro) ? Number(selectedFood.nutrients.pro) : null;
+      let tip = null;
+      if (sugarFocus && selectedFood.refinedCarb) {
+        tip = { lead: "这份升血糖会快一些。", strong: "先吃菜和肉，再吃主食", after: "，或者主食换成半份，饭后走 15 分钟，下午会更稳。" };
+      } else if (sugarFocus && addedSugar !== null && addedSugar >= 6) {
+        tip = { lead: "这份添加糖偏多。", strong: "晚饭清淡一点或饭后走 15 分钟", after: "，今天整体会稳很多。" };
+      } else if (sugarFocus && !selectedFood.refinedCarb && (addedSugar === null || addedSugar <= 2) && pro !== null && pro >= 15) {
+        tip = { lead: "低糖又够蛋白，", strong: "血糖曲线会很稳", after: "，下午不容易犯困。" };
+      } else if (focusId === "antiInflammatory" && fiber !== null && fiber >= 3) {
+        tip = { lead: "膳食纤维很足，", strong: "身体很喜欢这份滋养", after: "。" };
+      }
+      let history = null;
+      const plain = Insights.plainName(selectedFood.name);
+      const matched = Insights.foods().find((f) => f.name === plain);
+      if (matched && matched.count >= 2) {
+        const icons = matched.times.slice(-5).map((t) =>
+          t.state || (t.afternoon && t.afternoon !== "clear" ? "sleepy" : t.feelings.some((id) => Journal.mealFeelings.find((m) => m.id === id)?.tone === "good") ? "light" : "")
+        ).filter(Boolean);
+        if (icons.length) history = { count: matched.count, icons };
+      }
       dish = {
-        tip: sugarFocus && selectedFood.refinedCarb ? { lead: "这份升血糖会快一些。", strong: "先吃菜和肉，再吃主食", after: "，或者主食换成半份，饭后走 15 分钟，下午会更稳。" } : null,
+        tip, history,
         name: selectedFood.name, editHref: selectedFood.editHref,
         hasEnergy: NutritionVisual.known(selectedFood.energy),
         kcal: NutritionVisual.known(selectedFood.energy) ? Number(selectedFood.energy).toLocaleString("en-US") : "—",
@@ -741,8 +804,15 @@ class Component extends DCLogic {
       }))
     };
 
+    const pulseObj = window.GoalVisuals?.todayPulse(selected);
+    const todayPulse = pulseObj ? JSON.stringify(pulseObj) : "";
+    const clockObj = window.GoalVisuals?.mealClock(week);
+    const mealClock = clockObj ? JSON.stringify(clockObj) : "";
+
     return {
       navDate: selected, stateRow, dayChips, boardFeelings: boardFeelings.length ? boardFeelings : null,
+      todayPulse, mealClock, saveEcho: this.state.saveEcho,
+      dismissEcho: () => this.setState({ saveEcho: null }),
       markLegend: markLegend.length ? markLegend : null,
       isBrandNew, returningEmpty, weekEmpty, findingsWarmup,
       canShareWeek: weekTotalMeals > 0,

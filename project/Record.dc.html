@@ -7,15 +7,16 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261203-2">
+<link rel="stylesheet" href="./mobile.css?v=20261203-3">
 <link rel="stylesheet" href="./record.css?v=20261202-1">
 <title>好好吃饭 拍一餐</title>
 <script src="./support.js?v=20261125"></script>
-<script src="./journal.js?v=20261203-2"></script>
+<script src="./journal.js?v=20261203-3"></script>
 <script src="./interactions.js?v=20261125"></script>
 <script src="./nutrition-visual.js?v=20261127-1"></script>
 <script src="./app-icons.js?v=20261202-1"></script>
 <script src="./food-stickers.js?v=20261127-1"></script>
+<script src="./goal-visuals.js?v=20261203-3"></script>
 </head>
 <body>
 <x-dc>
@@ -157,6 +158,9 @@ a{color:#6F6A78;text-decoration:none}a:hover{color:#2A2633}
         </div>
       </sc-if>
     </section>
+  </sc-if>
+  <sc-if value="{{goalFeedback}}">
+    <hh-meal-feedback data-payload="{{goalFeedback}}"></hh-meal-feedback>
   </sc-if>
   <details class="record-disclosure record-nutrition">
     <summary><span>{{totalsLabel}}</span><span class="record-summary-value">{{portionLabel}}</span></summary>
@@ -712,6 +716,22 @@ class Component extends DCLogic {
         portion: this.state.portion === "" ? null : Number(this.state.portion),
         kcal: this.mealAmount("calories") === "" ? null : Number(this.mealAmount("calories")) }, this.original, photo);
       if (this.original || this.state.feelings.length) Journal.saveFeelings(savedId, this.state.feelings);
+      try {
+        const others = Journal.readMeals(date).filter((m) => m.id !== savedId);
+        const fb = window.GoalVisuals?.mealFeedback({
+          date, focusId: this.dietFocus.id, existingMeals: others,
+          meal: {
+            name, at: savedAt ?? parsedAt ?? nominal,
+            kcal: this.mealAmount("calories") === "" ? null : Number(this.mealAmount("calories")),
+            carb: carb === "" ? null : Number(carb), pro: pro === "" ? null : Number(pro), fat: fat === "" ? null : Number(fat),
+            addedSugar: this.mealAmount("addedSugar") === "" ? null : Number(this.mealAmount("addedSugar")),
+            totalSugar: this.mealAmount("totalSugar") === "" ? null : Number(this.mealAmount("totalSugar")),
+            fiber: this.mealAmount("fiber") === "" ? null : Number(this.mealAmount("fiber")),
+            foods: this.state.foods
+          }
+        });
+        if (fb?.echo) sessionStorage.setItem("hhcf-save-echo", JSON.stringify({ date, text: fb.echo, icon: fb.stampIcon }));
+      } catch {}
     } catch (error) {
       this.saving = false;
       this.setState({
@@ -770,7 +790,20 @@ class Component extends DCLogic {
     const mealKcal = this.mealAmount("calories");
     const mealVisual = NutritionVisual.summary(mealKcal === "" ? estimated : mealKcal, mealGrams, focusItems(key => this.mealAmount(key)));
     const independentTotals = rows.some(row => row.key !== "portion" && NutritionVisual.known(row.value));
+    const existingOthers = Journal.readMeals(selectedDate).filter((m) => !this.original || m.id !== this.original.id);
+    const fbObj = showEditor && !s.recognizing ? window.GoalVisuals?.mealFeedback({
+      date: selectedDate, focusId: this.dietFocus.id, existingMeals: existingOthers,
+      meal: {
+        name: this.mealName(), at: parseClock(s.time) ?? defaultMinutesFor(selectedDate, s.meal),
+        kcal: mealKcal === "" ? estimated : mealKcal,
+        carb: mealGrams[0], pro: mealGrams[1], fat: mealGrams[2],
+        addedSugar: this.mealAmount("addedSugar"), totalSugar: this.mealAmount("totalSugar"), fiber: this.mealAmount("fiber"),
+        foods: s.foods
+      }
+    }) : null;
+    const goalFeedback = fbObj ? JSON.stringify(fbObj) : "";
     return {
+      goalFeedback,
       foodRows: s.foods.map((f, index) => ({
         index, name: f.name, heading: f.name || "未命名餐品", kcal: f.kcal, reviewReason: f.reviewReason, cutout: JSON.stringify(f.cutout),
         visual: NutritionVisual.summary(f.kcal, macroKeys.map(key => f.nutrients?.[key]), focusItems(key => f.nutrients?.[key])),

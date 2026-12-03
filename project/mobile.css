@@ -2446,3 +2446,296 @@ html:has(.screen--tabs), html:has(.day-screen) { scroll-padding-bottom: calc(110
 .app-sheet.rb-sheet .rb-tone-chip[data-tone="spirit"][aria-pressed="true"] { background: #FFF2D6; color: #A66E17; box-shadow: inset 0 0 0 1.5px #E8B551; }
 .app-sheet.rb-sheet .rb-tone-chip[data-tone="ok"][aria-pressed="true"] { background: #EAE6DF; color: #4C463E; box-shadow: inset 0 0 0 1.5px #B8B0A4; }
 .app-sheet.rb-sheet .rb-tone-chip[data-tone="sleepy"][aria-pressed="true"] { background: #ECE8FB; color: #5E43C8; box-shadow: inset 0 0 0 1.5px #8F76EA; }
+
+
+/* ---------- Visual Closed-Loop Modules (Record feedback, Today pulse, Goal matrix, Meal clock) ---------- */
+hh-meal-feedback, hh-today-pulse, hh-goal-matrix, hh-meal-clock { display: block; width: 100%; }
+
+/* 1. Record.dc.html Real-time Goal Feedback Card */
+.gv-feedback-card {
+  position: relative;
+  overflow: hidden;
+  padding: 15px 16px;
+  border-radius: 26px;
+  background: #FFFFFF;
+  box-shadow: 0 10px 26px rgba(60, 45, 30, .055);
+  display: grid;
+  gap: 10px;
+}
+.gv-feedback-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 68% 58% at 88% 8%, rgba(244, 201, 107, .18) 0%, rgba(244, 201, 107, 0) 70%),
+    radial-gradient(ellipse 62% 55% at 12% 90%, rgba(124, 201, 160, .14) 0%, rgba(124, 201, 160, 0) 70%);
+}
+.gv-feedback-card[data-mode="sugar"][data-warn="true"]::before {
+  background:
+    radial-gradient(ellipse 68% 58% at 86% 10%, rgba(154, 130, 238, .15) 0%, rgba(154, 130, 238, 0) 70%),
+    radial-gradient(ellipse 60% 55% at 14% 92%, rgba(240, 138, 168, .13) 0%, rgba(240, 138, 168, 0) 70%);
+}
+.gv-feedback-card > * { position: relative; z-index: 1; }
+.gv-feedback-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gv-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #262421;
+  color: #FAF8F4;
+  font-size: 11.5px;
+  font-weight: 700;
+  box-shadow: 0 4px 10px rgba(38, 36, 33, .12);
+}
+.gv-meta { font: 700 12px var(--hh-num); color: #8C847A; }
+.gv-curve { display: block; width: 100%; height: auto; overflow: visible; }
+.gv-divider { border-top: 1.5px dashed #E5DFD6; }
+.gv-tray-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; }
+.gv-micro-label { display: block; font-size: 11px; font-weight: 700; color: #7C756D; margin-bottom: 4px; }
+.gv-sugar-tray { display: block; width: 156px; max-width: 100%; height: auto; }
+.gv-tray-stat { text-align: right; flex: none; }
+.gv-tray-stat strong { display: block; font: 800 16px/1.15 var(--hh-num); color: #262421; }
+.gv-tray-stat strong small { font-size: 11.5px; font-weight: 700; color: #8C847A; }
+.gv-tray-stat span { font-size: 11px; font-weight: 700; color: #2D7D54; }
+.gv-tray-stat span[data-tone="rose"] { color: #C05575; }
+.gv-pills { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 2px; }
+.gv-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #F6F4F0;
+  color: #3D3847;
+}
+.gv-pill[data-tone="mint"] { background: #E4F5EC; color: #2D7D54; }
+.gv-pill[data-tone="violet"] { background: #EFEBFB; color: #5C40C6; }
+.gv-pill[data-tone="amber"] { background: #FDF1DA; color: #9E6312; }
+
+.gv-plate-row { display: flex; align-items: center; gap: 14px; padding: 2px 0; }
+.gv-plate-ring { width: 84px; height: 84px; flex: none; }
+.gv-plate-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; flex: 1; min-width: 0; }
+.gv-plate-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: #FAF8F4; color: #262421; font-size: 12px; font-weight: 700; }
+.gv-plate-pill[data-on="false"] { background: rgba(246, 244, 240, .65); color: #A8A096; }
+.gv-plate-pill[data-on="false"] svg { opacity: .35; filter: grayscale(1); }
+
+.gv-gauge-row { display: flex; align-items: center; gap: 14px; padding: 2px 0; }
+.gv-gauge { width: 102px; height: 60px; flex: none; }
+.gv-gauge-side { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.gv-gauge-side strong { font-size: 13px; font-weight: 800; color: #262421; }
+.gv-ribbon { display: flex; gap: 4px; height: 14px; }
+.gv-ribbon i { display: block; border-radius: 999px; }
+.gv-gauge-sub { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #7C756D; }
+
+/* 2. Main.dc.html Save Echo Ribbon & Today Goal Pulse */
+.gv-echo-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px 8px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .86);
+  border: 1.2px dashed #D8D0EC;
+  color: #5B48B8;
+  font-size: 12.5px;
+  font-weight: 750;
+  margin-bottom: 8px;
+}
+.gv-echo-ribbon > span { flex: 1; min-width: 0; line-height: 1.35; }
+.gv-echo-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #8C847A;
+  cursor: pointer;
+}
+
+.gv-pulse {
+  margin-top: 10px;
+  padding: 13px 14px;
+  border-radius: 22px;
+  background: #FAF8F4;
+  display: grid;
+  gap: 10px;
+}
+.gv-pulse-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.gv-pulse-title { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 800; color: #262421; }
+.gv-pulse-tray { margin-top: 6px; }
+.gv-pulse-stat { text-align: right; flex: none; display: grid; justify-items: end; gap: 4px; }
+.gv-pulse-stat strong { font: 800 17px/1.1 var(--hh-num); color: #262421; }
+.gv-pulse-stat strong small { font-size: 11.5px; font-weight: 700; color: #8C847A; }
+.gv-mini-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #ECE8E1;
+  color: #5C564E;
+}
+.gv-mini-pill[data-tone="mint"] { background: #E4F5EC; color: #2D7D54; }
+.gv-mini-pill[data-tone="amber"] { background: #FDF1DA; color: #9E6312; }
+.gv-mini-pill[data-tone="violet"] { background: #EFEBFB; color: #5C40C6; }
+.gv-pulse-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 9px; }
+.gv-pulse-tip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: #5C564E; min-width: 0; }
+.gv-pulse-action {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: #5B48B8 !important;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  box-shadow: 0 3px 8px rgba(48, 39, 28, .06);
+  cursor: pointer;
+}
+.gv-leaves { display: flex; align-items: center; gap: 4px; margin-top: 7px; }
+.gv-leaf[data-on="false"] { opacity: .22; filter: grayscale(1); }
+.gv-pulse-rhythm { flex: 1; min-width: 0; display: grid; gap: 7px; }
+.gv-slots { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.gv-slot { padding: 3px 8px; border-radius: 999px; font: 700 11px var(--hh-num); background: #E4F5EC; color: #2D7D54; }
+.gv-slot[data-on="false"] { background: transparent; border: 1px dashed #CFC8BC; color: #9B9389; }
+.gv-slot-dash { color: #D2CBC1; font-size: 11px; }
+.gv-mini-ring { width: 46px; height: 46px; flex: none; }
+
+/* Upgraded Dish Card History Strip */
+.gv-dish-history {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #7C756D;
+}
+.gv-dish-hist-dot {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #F6F4F0;
+}
+.gv-dish-hist-dot[data-state="light"] { background: #E6F4EC; }
+.gv-dish-hist-dot[data-state="spirit"] { background: #FFF3D9; }
+.gv-dish-hist-dot[data-state="sleepy"] { background: #EEEAFC; }
+.gv-dish-hist-dot[data-state="puffy"] { background: #E6EFF9; }
+
+/* 3. Goal.dc.html Active Goal Hero + Dual-Track Matrix + Habit Dots */
+.gv-goal-hero {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 12px;
+}
+.gv-goal-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 68% 58% at 88% 8%, rgba(244, 201, 107, .16) 0%, rgba(244, 201, 107, 0) 70%),
+    radial-gradient(ellipse 62% 55% at 12% 90%, rgba(124, 201, 160, .13) 0%, rgba(124, 201, 160, 0) 70%);
+}
+.gv-goal-hero > * { position: relative; z-index: 1; }
+.gv-focus-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #F3F2EF; }
+.gv-focus-tabs button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #7C756D;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.gv-focus-tabs button[aria-pressed="true"] {
+  background: #262421;
+  color: #FAF8F4;
+  box-shadow: 0 4px 10px rgba(38, 36, 33, .12);
+}
+.gv-matrix-box { padding: 13px 10px 11px; border-radius: 22px; background: #FAF8F4; display: grid; gap: 10px; }
+.gv-mx-head { display: flex; justify-content: space-between; padding: 0 4px; font-size: 11px; font-weight: 700; color: #7C756D; }
+.gv-mx-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.gv-mx-col { display: flex; flex-direction: column; align-items: center; text-decoration: none; color: inherit; }
+.gv-mx-dot { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; }
+.gv-check-ok { color: #2D7D54; display: grid; place-items: center; }
+.gv-mx-line { display: block; width: 2px; height: 12px; margin: 2px 0; border-radius: 2px; }
+.gv-mx-col small { font-size: 11px; font-weight: 700; color: #8C847A; margin-top: 4px; }
+.gv-donuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.gv-donut-tile {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 11px;
+  border-radius: 20px;
+  background: rgba(230, 244, 236, .75);
+}
+.gv-donut-tile[data-tone="violet"] { background: rgba(238, 234, 252, .82); }
+.gv-donut-svg { width: 42px; height: 42px; flex: none; }
+.gv-donut-tile strong { display: block; font-size: 12.5px; font-weight: 800; color: #2D7D54; }
+.gv-donut-tile[data-tone="violet"] strong { color: #5C40C6; }
+.gv-donut-tile span { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; color: #4C7A61; margin-top: 2px; }
+.gv-donut-tile[data-tone="violet"] span { color: #7567A3; }
+.gv-mx-hint { margin: 10px 4px 0; font-size: 12px; font-weight: 700; color: #7C756D; line-height: 1.5; }
+
+.gv-habit-dots { display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; }
+.gv-habit-dots i { display: block; width: 10px; height: 10px; border-radius: 50%; background: #E2DDD4; }
+.gv-habit-dots i[data-state="on"] { background: #66BC8E; }
+.gv-habit-dots i[data-state="future"] { background: transparent; border: 1px dashed #C7C0B6; box-sizing: border-box; }
+
+/* 4. Main.dc.html Meal-Clock Washi-Tape Card */
+.gv-clock-section { margin-top: 12px; }
+.gv-clock-card {
+  position: relative;
+  padding: 14px 15px 13px;
+  border-radius: 22px;
+  background: #FFFDF8;
+  box-shadow: 0 6px 18px rgba(48, 39, 28, .06);
+  display: grid;
+  gap: 8px;
+}
+.gv-clock-tape {
+  position: absolute;
+  top: -5px;
+  left: 22px;
+  width: 42px;
+  height: 10px;
+  border-radius: 3px;
+  background: rgba(244, 182, 63, .46);
+  transform: rotate(-2.5deg);
+}
+.gv-clock-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gv-clock-title { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: #262421; }
+.gv-clock-svg { display: block; width: 100%; height: auto; }
+.gv-clock-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; font-weight: 700; color: #6B5A42; }
+.gv-clock-foot small { font-size: 11px; color: #9B9389; flex: none; }
+
+@media (max-width: 359px) {
+  .gv-sugar-tray { width: 136px; }
+  .gv-mx-dot { width: 28px; height: 28px; }
+  .gv-donuts { grid-template-columns: 1fr; }
+}

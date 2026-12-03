@@ -78,6 +78,28 @@
       if (peak) findings.push({ id: "sugarLow", tone: "low", icons: ["sugar", "plus", Journal.stateOn(peak)],
         text: dayLabel(peak) + "添加糖是这周最多的一天，那天你觉得" + stateLabel(Journal.stateOn(peak)) + "。", dates: [peak] });
     }
+    // Goal-aligned findings: low-sugar days & good state.
+    const focusId = Journal.readDietFocus().id;
+    if (focusId === "sugar") {
+      const lowSugarGood = dates.filter((date) => {
+        const s = daySugar(date);
+        return s !== null && s <= 25 && goodStates.includes(Journal.stateOn(date));
+      });
+      if (lowSugarGood.length >= 2) {
+        findings.push({ id: "sugarGoodDays", tone: "good", icons: ["sugar", "plus", "light"],
+          text: "添加糖 ≤ 25g 的日子里，有 " + lowSugarGood.length + " 天你都觉得轻盈或有精神。", dates: lowSugarGood });
+      }
+    }
+    if (focusId === "antiInflammatory") {
+      const fiberGood = dates.filter((date) => {
+        const f = Journal.dayFocusNutrients(Journal.readMeals(date)).find((item) => item.key === "fiber")?.value ?? null;
+        return f !== null && f >= 18 && goodStates.includes(Journal.stateOn(date));
+      });
+      if (fiberGood.length >= 2) {
+        findings.push({ id: "fiberGoodDays", tone: "good", icons: ["fiber", "plus", "light"],
+          text: "膳食纤维够足的 " + fiberGood.length + " 天里，你都觉得轻盈不浮肿。", dates: fiberGood });
+      }
+    }
     // Period and extra snacks.
     const periodDays = dates.filter((date) => Journal.periodEnabled() && Journal.periodOn(date));
     if (periodDays.length >= 2) {

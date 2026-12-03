@@ -459,6 +459,8 @@ const Journal = (() => {
     { id: "low", label: "情绪低" }, { id: "sleepy", label: "很困", extra: true }
   ];
   const habitOptions = [
+    { id: "lowSugarDay", label: "全天添加糖 ≤ 25g", hint: "稳住血糖，下午不容易犯困", icon: "sugar", focus: "sugar" },
+    { id: "vegTwoMeals", label: "每天至少 2 餐有蔬果", hint: "多一点深色蔬果，身体更轻盈", icon: "fiber", focus: "antiInflammatory" },
     { id: "earlyLastBite", label: "23 点前吃完最后一口", hint: "让经期前的觉睡得更好", icon: "bed" },
     { id: "strengthTwice", label: "每周 2 次力量", hint: "深蹲 靠桌俯卧撑都算", icon: "dumbbell" },
     { id: "walkAfterDinner", label: "晚饭后走 15 分钟", hint: "下午和晚上都会更清爽", icon: "walk" }

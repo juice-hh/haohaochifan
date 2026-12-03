@@ -7,12 +7,14 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261203-2">
+<link rel="stylesheet" href="./mobile.css?v=20261203-3">
 <title>好好吃饭 我的目标</title>
 <script src="./support.js?v=20261125"></script>
-<script src="./journal.js?v=20261203-2"></script>
+<script src="./journal.js?v=20261203-3"></script>
 <script src="./navigation.js?v=20261203-2"></script>
 <script src="./app-icons.js?v=20261202-1"></script>
+<script src="./nutrition-visual.js?v=20261127-1"></script>
+<script src="./goal-visuals.js?v=20261203-3"></script>
 <script src="./interactions.js?v=20261125"></script>
 <script src="./record-sheets.js?v=20261203-2"></script>
 </head>
@@ -29,6 +31,17 @@ a{color:#6F6A78;text-decoration:none}a:hover{color:#2A2633}
     <h1 class="page-title">我的目标</h1>
   </header>
   <p class="page-header-note page-subtitle">吃得舒服，人就会慢慢轻盈。</p>
+
+  <!-- Active diet goal + 7-day Diet x State dual-track proof -->
+  <section class="goal-card gv-goal-hero" aria-labelledby="goal-focus-heading">
+    <h2 id="goal-focus-heading" class="visually-hidden">当前饮食目标与状态对照</h2>
+    <div class="gv-focus-tabs" role="group" aria-label="切换饮食目标">
+      <sc-for list="{{focusTabs}}" as="ft">
+        <button type="button" aria-pressed="{{ft.active}}" onClick="{{ft.pick}}"><hh-icon name="{{ft.icon}}" size="15"></hh-icon><span>{{ft.short}}</span></button>
+      </sc-for>
+    </div>
+    <hh-goal-matrix data-payload="{{goalMatrix}}"></hh-goal-matrix>
+  </section>
 
   <!-- How the week felt comes first: it is what the goals are for. -->
   <section class="goal-card goal-feel" aria-labelledby="goal-feel-heading">
@@ -54,7 +67,11 @@ a{color:#6F6A78;text-decoration:none}a:hover{color:#2A2633}
       <sc-for list="{{habits}}" as="h">
         <li class="goal-habit" data-on="{{h.on}}">
           <span class="goal-habit-icon" aria-hidden="true"><hh-icon name="{{h.icon}}" size="20"></hh-icon></span>
-          <span class="goal-habit-text"><strong>{{h.label}}</strong><small>{{h.detail}}</small></span>
+          <span class="goal-habit-text">
+            <strong>{{h.label}}</strong>
+            <small>{{h.detail}}</small>
+            <sc-if value="{{h.showDots}}"><span class="gv-habit-dots" aria-hidden="true"><sc-for list="{{h.dots}}" as="dt"><i data-state="{{dt}}"></i></sc-for></span></sc-if>
+          </span>
           <button type="button" class="goal-habit-toggle" aria-pressed="{{h.on}}" aria-label="{{h.aria}}" onClick="{{h.toggle}}">{{h.action}}</button>
         </li>
       </sc-for>
@@ -94,11 +111,6 @@ a{color:#6F6A78;text-decoration:none}a:hover{color:#2A2633}
     </sc-if>
     <sc-if value="{{noWeight}}"><p class="goal-note">还没有体重记录。体重只是长期参考，不用天天称。</p></sc-if>
   </section>
-
-  <a class="goal-card goal-focus" href="{{settingsHref}}">
-    <span class="goal-focus-main"><span class="goal-focus-icon" aria-hidden="true"><hh-icon name="{{focusIcon}}" size="20"></hh-icon></span><span class="goal-focus-text"><small>饮食关注</small><strong>{{focusLabel}}</strong></span></span>
-    <span class="goal-link">调整 <hh-icon name="right" size="13"></hh-icon></span>
-  </a>
 
   <details class="goal-card goal-edit">
     <summary><span>调整目标</span><small>{{editSummary}}</small></summary>
@@ -190,6 +202,21 @@ class Component extends DCLogic {
 
   // This week's evidence for each suggested habit, counted from the record book.
   habitDetail(id, days) {
+    if (id === "lowSugarDay") {
+      const counted = days.filter((date) => Journal.readMeals(date).length);
+      if (!counted.length) return "记下餐食后自动统计";
+      const ok = counted.filter((date) => {
+        const s = Journal.dayFocusNutrients(Journal.readMeals(date)).find((item) => item.key === "addedSugar")?.value ?? null;
+        return s !== null ? s <= 25 : Journal.readMeals(date).reduce((a, m) => a + (Array.isArray(m.foods) && m.foods.length ? m.foods.filter((f) => NutritionVisual.isRefinedCarb(f)).length : NutritionVisual.isRefinedCarb({ name: m.name }) ? 1 : 0), 0) <= 1;
+      }).length;
+      return "这周 " + ok + " / " + counted.length + " 天做到";
+    }
+    if (id === "vegTwoMeals") {
+      const counted = days.filter((date) => Journal.readMeals(date).length);
+      if (!counted.length) return "记下餐食后自动统计";
+      const ok = counted.filter((date) => Journal.readMeals(date).filter((m) => window.GoalVisuals?.hasPlantInMeal(m)).length >= 2).length;
+      return "这周 " + ok + " / " + counted.length + " 天做到";
+    }
     if (id === "walkAfterDinner") {
       const n = days.reduce((sum, date) => sum + Journal.exercisesOn(date).filter((item) => item.afterMeal && item.at >= 1020).length, 0);
       return n ? "这周饭后走了 " + n + " 次" : "这周还没记饭后走走";
@@ -224,12 +251,16 @@ class Component extends DCLogic {
       : lowDays > goodDays ? "犯困或浮肿多了些，晚饭清淡一点、饭后走走会有帮助。"
       : "记了 " + known.length + " 天。多记几天，变化会更清楚。";
 
-    // Habits: picked ones first, with this week's progress
+    // Habits: picked ones first, then active focus habit, with 7-day dot matrix
+    const focus = Journal.readDietFocus();
     const picked = this.state.habits;
-    const habits = [...Journal.habitOptions].sort((a, b) => Number(picked.includes(b.id)) - Number(picked.includes(a.id))).map((item) => {
+    const habitRank = (item) => (picked.includes(item.id) ? 4 : 0) + (item.focus === focus.id ? 2 : 0) + (!item.focus ? 1 : 0);
+    const habits = [...Journal.habitOptions].sort((a, b) => habitRank(b) - habitRank(a)).map((item) => {
       const on = picked.includes(item.id);
+      const dots = on && window.GoalVisuals ? GoalVisuals.habitDots(item.id, weekDays) : [];
       return {
         ...item, on: String(on), detail: on ? this.habitDetail(item.id, pastDays) : item.hint,
+        showDots: dots.length > 0, dots,
         action: on ? "已加入" : "加入", aria: (on ? "移除习惯 " : "加入习惯 ") + item.label,
         toggle: () => { Journal.toggleHabit(item.id); this.setState({ habits: Journal.readHabits() }); }
       };
@@ -254,12 +285,24 @@ class Component extends DCLogic {
       x: Math.round(6 + (item.i - (27 - days)) / days * 268),
       y: Math.round(42 - (item.weight - low) / span * 36)
     }));
-    const focus = Journal.readDietFocus();
+    const focusTabs = [
+      { id: "sugar", short: "抗糖", icon: "sugar" },
+      { id: "antiInflammatory", short: "抗炎", icon: "fiber" },
+      { id: "basic", short: "轻盈", icon: "light" }
+    ].map((ft) => ({
+      ...ft, active: String(focus.id === ft.id),
+      pick: () => {
+        try { Journal.saveDietFocus(ft.id); } catch {}
+        this.setState({ tick: this.state.tick + 1 });
+      }
+    }));
+    const goalMatrix = window.GoalVisuals ? JSON.stringify(GoalVisuals.weekGoalProof(this.week)) : "";
     const g = this.goal;
     const editParts = [g.movement ? "运动 " + g.movement + " 分钟" : "", g.weight !== null ? "体重 " + Journal.formatWeight(g.weight) : "", g.kcal ? g.kcal + " kcal" : ""].filter(Boolean);
 
     return {
       navDate: Journal.selected(),
+      focusTabs, goalMatrix,
       ...this.state,
       feelRange: Journal.shortDate(feelDates[0]) + " – 今天",
       feelKnown: known.length > 0, goodDays, feelNote,
