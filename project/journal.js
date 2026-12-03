@@ -318,6 +318,7 @@ const Journal = (() => {
     }
     if (replacementPhoto !== null) discardPhoto(original?.photoKey);
     mealsByDate = undefined;
+    return id;
   }
 
   function deleteMeal(original) {
@@ -462,7 +463,15 @@ const Journal = (() => {
     { id: "strengthTwice", label: "每周 2 次力量", hint: "深蹲 靠桌俯卧撑都算", icon: "dumbbell" },
     { id: "walkAfterDinner", label: "晚饭后走 15 分钟", hint: "下午和晚上都会更清爽", icon: "walk" }
   ];
+  const stateTones = [
+    { id: "light", label: "舒服绿", icon: "light" },
+    { id: "spirit", label: "活力黄", icon: "spirit" },
+    { id: "ok", label: "平静灰", icon: "ok" },
+    { id: "sleepy", label: "疲惫紫", icon: "sleepy" }
+  ];
   const stateKey = (date) => "hhcf-state-v1:" + date;
+  const customStateKey = (date) => "hhcf-state-custom-v1:" + date;
+  const lastCustomStateKey = "hhcf-state-custom-last-v1";
   const afternoonKey = (date) => "hhcf-afternoon-v1:" + date;
   const feelingKey = (mealId) => "hhcf-feel-v1:" + mealId;
   const exerciseKey = (date) => "hhcf-exercise-v1:" + date;
@@ -472,10 +481,46 @@ const Journal = (() => {
 
   const pickId = (list, id) => list.some((item) => item.id === id) ? id : null;
   const stateOn = (date) => pickId(states, readJSON(localStorage, stateKey(date)));
+  const customStateOn = (date) => {
+    const value = readJSON(localStorage, customStateKey(date));
+    const label = typeof value?.label === "string" ? value.label.trim().slice(0, 6) : "";
+    const tone = pickId(stateTones, value?.tone) ?? "light";
+    return label ? { label, tone } : null;
+  };
+  const lastCustomState = () => {
+    const value = readJSON(localStorage, lastCustomStateKey);
+    const label = typeof value?.label === "string" ? value.label.trim().slice(0, 6) : "";
+    const tone = pickId(stateTones, value?.tone) ?? "light";
+    return label ? { label, tone } : null;
+  };
+  const dayStateMeta = (date) => {
+    const preset = stateOn(date);
+    if (preset) {
+      const info = states.find((item) => item.id === preset);
+      return { id: preset, label: info.label, icon: preset, tone: preset, custom: false };
+    }
+    const custom = customStateOn(date);
+    if (custom) return { id: custom.tone, label: custom.label, icon: custom.tone, tone: custom.tone, custom: true };
+    return null;
+  };
   function saveState(date, id) {
     if (!isDate(date) || date > today) throw new Error("只能记录今天或过去的状态。");
+    localStorage.removeItem(customStateKey(date));
     if (id === null) localStorage.removeItem(stateKey(date));
     else if (pickId(states, id)) localStorage.setItem(stateKey(date), JSON.stringify(id));
+  }
+  function saveCustomState(date, label, tone = "light") {
+    if (!isDate(date) || date > today) throw new Error("只能记录今天或过去的状态。");
+    const clean = typeof label === "string" ? label.trim().slice(0, 6) : "";
+    const cleanTone = pickId(stateTones, tone) ?? "light";
+    localStorage.removeItem(stateKey(date));
+    if (!clean) {
+      localStorage.removeItem(customStateKey(date));
+      return;
+    }
+    const payload = { label: clean, tone: cleanTone };
+    localStorage.setItem(customStateKey(date), JSON.stringify(payload));
+    localStorage.setItem(lastCustomStateKey, JSON.stringify(payload));
   }
   const afternoonOn = (date) => pickId(afternoonOptions, readJSON(localStorage, afternoonKey(date)));
   function saveAfternoon(date, id) {
@@ -503,6 +548,7 @@ const Journal = (() => {
   const clock = (minutes) => Math.floor(minutes / 60) + ":" + String(minutes % 60).padStart(2, "0");
   const nominalMeal = { breakfast: 480, lunch: 750, snack: 930, dinner: 1110 };
   function mealMinutes(meal) {
+    if (Number.isInteger(meal?.at) && meal.at >= 0 && meal.at < 1440) return meal.at;
     const kind = kindKeyOf(meal);
     const nominal = nominalMeal[kind] ?? 720;
     // Trust the saved time only when it fits the meal; a breakfast logged at night stays in the morning.
@@ -619,21 +665,129 @@ const Journal = (() => {
     return next.includes(id);
   }
 
+  // ---- Local-only backup & restore (never touches a server) ----
+  function bytesToBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = "";
+    const step = 0x8000;
+    for (let i = 0; i < bytes.length; i += step) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + step));
+    }
+    return btoa(binary);
+  }
+  function base64ToBytes(text) {
+    const binary = atob(text);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes.buffer;
+  }
+  async function allPhotoKeys() {
+    try {
+      const keys = await accessPhotos("readonly", (store) => store.getAllKeys());
+      return Array.isArray(keys) ? keys.filter((k) => typeof k === "string" && !k.startsWith("draft:")) : [];
+    } catch { return []; }
+  }
+  async function backupSummary() {
+    const keys = Object.keys(localStorage).filter((k) => k.startsWith("hhcf-"));
+    let meals = 0, care = 0;
+    for (const k of keys) {
+      if (k.startsWith(mealPrefix)) {
+        const v = readJSON(localStorage, k);
+        if (v && !v.deleted) meals++;
+      } else if (k.startsWith(legacyPrefix)) {
+        const list = readJSON(localStorage, k);
+        if (Array.isArray(list)) meals += list.length;
+      } else if (k.startsWith(weightPrefix) || k.startsWith(legacyWeightPrefix) || k.startsWith("hhcf-state-v1:")) {
+        care++;
+      }
+    }
+    const photos = (await allPhotoKeys()).length;
+    return { meals, photos, care };
+  }
+  async function exportBackup({ includePhotos = true } = {}) {
+    const storage = {};
+    for (const k of Object.keys(localStorage)) {
+      if (k.startsWith("hhcf-")) storage[k] = localStorage.getItem(k);
+    }
+    const photos = {};
+    if (includePhotos) {
+      for (const key of await allPhotoKeys()) {
+        const buf = await accessPhotos("readonly", (store) => store.get(key)).catch(() => null);
+        if (buf && (buf instanceof ArrayBuffer || ArrayBuffer.isView(buf))) {
+          photos[key] = bytesToBase64(buf instanceof ArrayBuffer ? buf : buf.buffer);
+        }
+      }
+    }
+    return { app: "haohaochifan", version: 1, exportedAt: new Date().toISOString(), storage, photos };
+  }
+  function parseBackup(text) {
+    let data;
+    try { data = JSON.parse(text); } catch { throw new Error("文件格式有误，请选择「好好吃饭」导出的备份文件。"); }
+    if (!data || data.app !== "haohaochifan" || typeof data.storage !== "object" || Array.isArray(data.storage)) {
+      throw new Error("这不是有效的「好好吃饭」备份文件。");
+    }
+    const storage = data.storage;
+    const photos = data.photos && typeof data.photos === "object" && !Array.isArray(data.photos) ? data.photos : {};
+    let mealCount = 0;
+    const dates = [];
+    for (const [k, raw] of Object.entries(storage)) {
+      if (k.startsWith(mealPrefix)) {
+        try { const v = JSON.parse(raw); if (v && !v.deleted) { mealCount++; if (isDate(v.date)) dates.push(v.date); } } catch {}
+      } else if (k.startsWith(legacyPrefix)) {
+        try { const arr = JSON.parse(raw); if (Array.isArray(arr)) { mealCount += arr.length; dates.push(k.slice(legacyPrefix.length)); } } catch {}
+      }
+    }
+    dates.sort();
+    return {
+      mealCount,
+      photoCount: Object.keys(photos).length,
+      dateRange: dates.length ? (dates[0] === dates.at(-1) ? shortDate(dates[0]) : shortDate(dates[0]) + " – " + shortDate(dates.at(-1))) : "",
+      data: { storage, photos }
+    };
+  }
+  async function importBackup(parsed, { mode = "merge" } = {}) {
+    const { storage, photos } = parsed.data;
+    if (mode === "replace") {
+      for (const k of Object.keys(localStorage)) {
+        if (k.startsWith("hhcf-")) localStorage.removeItem(k);
+      }
+      for (const key of await allPhotoKeys()) {
+        await accessPhotos("readwrite", (store) => store.delete(key)).catch(() => {});
+      }
+    }
+    for (const [k, v] of Object.entries(storage)) {
+      if (!k.startsWith("hhcf-") || typeof v !== "string") continue;
+      if (mode === "replace" || localStorage.getItem(k) === null) localStorage.setItem(k, v);
+    }
+    for (const [key, b64] of Object.entries(photos)) {
+      if (typeof b64 !== "string" || key.startsWith("draft:")) continue;
+      if (mode === "merge") {
+        const exists = await accessPhotos("readonly", (store) => store.get(key)).catch(() => null);
+        if (exists) continue;
+      }
+      await accessPhotos("readwrite", (store) => store.put(base64ToBytes(b64), key));
+    }
+    mealsByDate = undefined;
+    photoURLs.clear();
+  }
+
   return {
-    states, afternoonOptions, mealFeelings, exerciseTypes, quickExercises, periodFlows, periodFeelings, habitOptions,
-    stateOn, saveState, afternoonOn, saveAfternoon, feelingsFor, saveFeelings,
-    clock, nowMinutes, mealMinutes, kindKeyOf, readMeals,
+    states, stateTones, afternoonOptions, mealFeelings, exerciseTypes, quickExercises, periodFlows, periodFeelings, habitOptions,
+    stateOn, saveState, customStateOn, saveCustomState, lastCustomState, dayStateMeta, afternoonOn, saveAfternoon, feelingsFor, saveFeelings,
+    clock, nowMinutes, nominalMeal, mealMinutes, kindKeyOf, readMeals,
     exercisesOn, addExercise, removeExercise, movementSummary, noteOn, noteTime, saveNote, readPrompts, savePrompts,
     periodEnabled, setPeriodEnabled, periodOn, savePeriodDay, removePeriodDay, periods, periodFor, readHabits, toggleHabit,
     params, today, kinds, asDate, addDays, weekday, weekStart, monthStart, addMonths,
     shortDate, dayName, isDate, selected, link, day, estimate,
+    readPhotoBytes: (key) => key ? accessPhotos("readonly", (store) => store.get(key)).catch(() => null) : Promise.resolve(null),
     readPhotoDraft: (id) => accessPhotos("readonly", (store) => store.get("draft:" + id)),
     writePhotoDraft: (id, draft) => accessPhotos("readwrite", (store) => store.put(draft, "draft:" + id)),
     clearPhotoDraft: (id) => accessPhotos("readwrite", (store) => store.delete("draft:" + id)),
     getMeal, mealMacros, mealFocusNutrient, dayFocusNutrients, photoFor, saveMeal, deleteMeal, pendingUndo, undoDelete, recentMealDays,
     dietFocuses, focusNutrients, readDietFocus, saveDietFocus,
     savedWeight, previousWeight, latestWeight, saveWeight, weightLimits, parseWeight, formatWeight,
-    readGoal, saveGoal, movementOn, saveMovement, planStickers, plansOn, togglePlan
+    readGoal, saveGoal, movementOn, saveMovement, planStickers, plansOn, togglePlan,
+    backupSummary, exportBackup, parseBackup, importBackup
   };
 })();
 

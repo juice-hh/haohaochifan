@@ -47,6 +47,14 @@
     <rect x="13.3" y="5.1" width="4.6" height="13.8" rx="2.15"/>
     <rect x="17.2" y="7.6" width="3.8" height="8.8" rx="1.9"/>
   `;
+  const addSticker = `
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+      <path d="M6.2 4.5h12.2c2.8 0 5.1 2.3 5.1 5.1v7.3c0 1.4-.55 2.7-1.55 3.7l-2.85 2.85c-1 1-2.3 1.55-3.7 1.55H6.2c-2.8 0-5.1-2.3-5.1-5.1V9.6c0-2.8 2.3-5.1 5.1-5.1z" fill="#FFFFFF" transform="translate(1.2, -0.5)"/>
+      <path d="M17.2 23.6v-4.2c0-1.3 1.05-2.35 2.35-2.35h4.2c-.3.9-.85 1.7-1.55 2.4l-2.6 2.6c-.7.7-1.5 1.25-2.4 1.55z" fill="#F4C96B"/>
+      <path d="M13.2 9.4v7.2M9.6 13h7.2" stroke="#7859E8" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="21.8" cy="6.2" r="2.1" fill="#8CD6B1"/>
+    </svg>
+  `;
   const icon = (paths) =>
     '<svg width="26" height="26" viewBox="0 0 24 24" fill="var(--nav-icon-body)" aria-hidden="true">' + paths + '</svg>';
 
@@ -64,7 +72,7 @@
       const tabs = '<nav aria-label="主导航">' + items.map((item) =>
         '<a href="' + Journal.link(item.page, date) + '"' + (current === item.page ? ' aria-current="page"' : '') + '>' + icon(item.icon) + '<span>' + item.label + '</span></a>'
       ).join("") + '</nav>';
-      this.innerHTML = '<div class="journal-dock">' + tabs + '<button type="button" class="journal-camera" aria-label="记录" aria-haspopup="dialog" aria-expanded="false">' + icon(camera) + '</button></div>';
+      this.innerHTML = '<div class="journal-dock">' + tabs + '<button type="button" class="journal-camera" aria-label="记录" aria-haspopup="dialog" aria-expanded="false">' + addSticker + '</button></div>';
       this.querySelector("button").onclick = () => this.open();
     }
 
@@ -98,7 +106,7 @@
             link.onclick = (event) => {
               if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
               event.preventDefault();
-              close(link.href);
+              close(type === "move" && window.RecordSheets?.exercise ? "__exercise__" : link.href);
             };
             const mark = document.createElement("span");
             mark.className = "journal-menu-mark";
@@ -120,7 +128,14 @@
           sheet.append(actions);
           return actions.firstElementChild;
         }
-      }).then(href => { if (href) return JournalUI.navigate(href); })
+      }).then(async (target) => {
+        if (target === "__exercise__") {
+          const saved = await window.RecordSheets.exercise(recordDate);
+          if (saved) window.dispatchEvent(new Event("journalchange"));
+          return;
+        }
+        if (target) return JournalUI.navigate(target);
+      })
         .finally(() => button.setAttribute("aria-expanded", "false"));
     }
   }

@@ -7,16 +7,17 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261130-2">
+<link rel="stylesheet" href="./mobile.css?v=20261203-2">
 <title>好好吃饭 我爱吃的</title>
 <script src="./support.js?v=20261125"></script>
-<script src="./journal.js?v=20261127-5"></script>
+<script src="./journal.js?v=20261203-2"></script>
 <script src="./interactions.js?v=20261125"></script>
-<script src="./navigation.js?v=20261127-3"></script>
+<script src="./navigation.js?v=20261203-2"></script>
+<script src="./record-sheets.js?v=20261203-2"></script>
 <script src="./nutrition-visual.js?v=20261127-1"></script>
-<script src="./app-icons.js?v=20261127-1"></script>
+<script src="./app-icons.js?v=20261202-1"></script>
 <script src="./food-stickers.js?v=20261127-1"></script>
-<script src="./insights.js?v=20261127-6"></script>
+<script src="./insights.js?v=20261203-2"></script>
 </head>
 <body>
 <x-dc>
@@ -77,9 +78,9 @@ a{color:#6F6A78;text-decoration:none}a:hover{color:#2A2633}
   </sc-if>
 
   <section class="love-card love-by-kind" aria-labelledby="love-kind-heading">
-    <div class="love-row"><h2 id="love-kind-heading">常吃的</h2><a class="love-link" href="{{albumHref}}">全部食物 ›</a></div>
+    <div class="love-row"><h2 id="love-kind-heading">常吃的</h2><a class="love-link" href="{{albumHref}}">全部食物 <hh-icon name="right" size="13"></hh-icon></a></div>
     <div class="app-segmented love-kinds" role="group" aria-label="按餐次">
-      <sc-for list="{{kindTabs}}" as="k"><button type="button" aria-pressed="{{k.selected}}" onClick="{{k.pick}}">{{k.label}}</button></sc-for>
+      <sc-for list="{{kindTabs}}" as="k"><button type="button" aria-pressed="{{k.selected}}" onClick="{{k.pick}}"><sc-if value="{{k.icon}}"><hh-icon name="{{k.icon}}" size="13"></hh-icon></sc-if>{{k.label}}</button></sc-for>
     </div>
     <sc-if value="{{favs}}">
       <ul class="love-favs">
@@ -94,7 +95,7 @@ a{color:#6F6A78;text-decoration:none}a:hover{color:#2A2633}
               <strong>{{f.name}}</strong>
               <small>{{f.meta}}</small>
             </a>
-            <sc-if value="{{f.tone}}"><span class="love-dot" data-tone="{{f.tone}}" aria-label="{{f.toneLabel}}"></span></sc-if>
+            <sc-if value="{{f.toneIcon}}"><span class="love-feel-mark" data-tone="{{f.tone}}" title="{{f.toneLabel}}" aria-label="{{f.toneLabel}}"><hh-icon name="{{f.toneIcon}}" size="16"></hh-icon></span></sc-if>
             <a class="love-fav-again" href="{{f.againHref}}" aria-label="再记一次{{f.name}}"><hh-icon name="plus" size="16"></hh-icon></a>
           </li>
         </sc-for>
@@ -151,8 +152,11 @@ class Component extends DCLogic {
         photoOnly: !f.sticker && lastPhoto ? lastPhoto : "", nameOnly: !f.sticker && !lastPhoto ? "true" : ""
       };
     };
-    const again = (f, kind) => Journal.link("Record", today, { returnTo: "Love",
-      name: f.times.at(-1).meal.name || f.name, ...(kind || f.usualKind ? { kind: kind || f.usualKind } : {}) });
+    const again = (f, kind) => {
+      const best = [...f.times].reverse().find((t) => t.food.hasSticker) ?? f.times.at(-1);
+      return Journal.link("Record", today, { returnTo: "Love", copyFrom: best.meal.id, dish: f.name,
+        name: f.name, ...(kind || f.usualKind ? { kind: kind || f.usualKind } : {}) });
+    };
     const foodHref = (f) => Journal.link("Food", today, { name: f.name, returnTo: "Love" });
     const bestGood = (f) => {
       const best = [...f.tally.entries()].filter(([id]) => goodTone(id)).sort((a, b) => b[1] - a[1])[0];
@@ -179,14 +183,15 @@ class Component extends DCLogic {
       .map((f) => ({ name: f.name, ...art(f), feel: bestGood(f), againHref: again(f) }));
 
     // Favourites by meal
-    const kindTabs = [["all", "全部"], ["breakfast", "早餐"], ["lunch", "午餐"], ["dinner", "晚餐"], ["snack", "加餐"]]
-      .map(([id, label]) => ({ label, selected: String(this.state.kind === id), pick: () => this.setState({ kind: id }) }));
+    const kindTabs = [["all", "全部", ""], ["breakfast", "早餐", "breakfast"], ["lunch", "午餐", "lunch"], ["dinner", "晚餐", "dinner"], ["snack", "加餐", "snack"]]
+      .map(([id, label, icon]) => ({ label, icon, selected: String(this.state.kind === id), pick: () => this.setState({ kind: id }) }));
     const favs = foods.filter((f) => this.state.kind === "all" || f.times.some((t) => t.kind === this.state.kind))
       .sort((a, b) => b.count - a.count || b.last.localeCompare(a.last)).slice(0, 6).map((f) => {
         const tone = f.good > f.low ? "good" : f.low > f.good ? "low" : "";
         return {
           name: f.name, ...art(f), foodHref: foodHref(f), againHref: again(f, this.state.kind === "all" ? "" : this.state.kind),
           meta: f.count + " 次 · " + Journal.shortDate(f.last), tone,
+          toneIcon: tone === "good" ? "light" : tone === "low" ? "sleepy" : "",
           toneLabel: tone === "good" ? "吃完多半舒服" : tone === "low" ? "吃完常不太舒服" : ""
         };
       });

@@ -246,5 +246,268 @@
   }
   const feelingLabel = (id) => id === "afternoonSleepy" ? "下午犯困" : Journal.mealFeelings.find((item) => item.id === id)?.label ?? id;
 
-  window.Insights = { week, movement, sugarWeek, review, refinedLunch, foods, feelingLabel, plainName };
+  // ---- Monthly visual profile for Album calendar gazette ----
+  const foodCategories = [
+    { id: "veg", label: "蔬果沙拉", tone: "mint", re: /沙拉|蔬菜|青菜|生菜|西兰花|菠菜|番茄|西红柿|黄瓜|胡萝卜|芹菜|白菜|卷心菜|青椒|彩椒|茄子|菌|菇|豆角|秋葵|蔬/u, icon: "fiber" },
+    { id: "protein", label: "蛋奶蛋白", tone: "lavender", re: /蛋|酸奶|牛奶|豆浆|豆腐|鸡胸|鸡肉|鸡腿|牛肉|猪肉|鱼|虾|三文鱼|海鲜|肉|排骨|牛排|蛋白|奶酪/u, icon: "pro" },
+    { id: "grain", label: "谷物主食", tone: "amber", re: /饭团|米饭|杂粮|燕麦|全麦|吐司|面包|三明治|面|粉|饺子|包子|馒头|红薯|玉米|土豆|粥|饭|主食|汉堡|披萨/u, icon: "carb" },
+    { id: "drink", label: "咖啡饮品", tone: "peach", re: /拿铁|咖啡|美式|奶茶|茶|果汁|可乐|饮|汽水|柠檬水|豆奶/u, icon: "snack" },
+    { id: "fruit", label: "水果加餐", tone: "sky", re: /苹果|香蕉|橙子|橘子|蓝莓|草莓|猕猴桃|西瓜|葡萄|梨|桃|柚|芒果|水果|坚果/u, icon: "light" }
+  ];
+
+  function classifyFood(item) {
+    const name = String(item?.name ?? "");
+    for (const cat of foodCategories) if (cat.re.test(name)) return cat;
+    const n = item?.nutrients ?? {};
+    const pro = Number(n.pro ?? 0), carb = Number(n.carb ?? 0);
+    if (pro >= 15 && pro * 4 >= carb * 2) return foodCategories[1];
+    if (carb >= 25) return foodCategories[2];
+    return { id: "other", label: "家常美味", tone: "peach", icon: "lunch" };
+  }
+
+  function buildCurve(series, mode) {
+    const valid = series.filter((d) => mode === "meals" ? d.meals > 0 : d.kcal > 0);
+    if (!valid.length) return null;
+    const W = 340, H = 96, padL = 12, padR = 12, padT = 26, padB = 18;
+    const vals = valid.map((d) => mode === "meals" ? d.meals : d.kcal);
+    const maxV = Math.max(...vals, mode === "meals" ? 3 : 800);
+    const minV = mode === "meals" ? 0 : Math.max(0, Math.min(...vals) * 0.65);
+    const span = Math.max(1, maxV - minV);
+    const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+    const daySpan = Math.max(1, series.length - 1);
+    const xOf = (dayIdx) => padL + (dayIdx / daySpan) * (W - padL - padR);
+    const yOf = (v) => padT + (1 - (v - minV) / span) * (H - padT - padB);
+
+    const pts = valid.map((d) => ({
+      x: Math.round(xOf(d.dayNum - 1) * 10) / 10,
+      y: Math.round(yOf(mode === "meals" ? d.meals : d.kcal) * 10) / 10,
+      date: d.date,
+      dayNum: d.dayNum,
+      meals: d.meals,
+      kcal: d.kcal,
+      tone: d.stateTone ?? "none"
+    }));
+
+    let linePath = "";
+    let areaPath = "";
+    if (pts.length === 1) {
+      const p = pts[0];
+      linePath = `M ${p.x - 18} ${p.y} L ${p.x + 18} ${p.y}`;
+      areaPath = `M ${p.x - 18} ${p.y} L ${p.x + 18} ${p.y} L ${p.x + 18} ${H - padB + 8} L ${p.x - 18} ${H - padB + 8} Z`;
+    } else {
+      linePath = `M ${pts[0].x} ${pts[0].y}`;
+      for (let i = 1; i < pts.length; i++) {
+        const prev = pts[i - 1], curr = pts[i];
+        const cx = Math.round(((prev.x + curr.x) / 2) * 10) / 10;
+        linePath += ` C ${cx} ${prev.y}, ${cx} ${curr.y}, ${curr.x} ${curr.y}`;
+      }
+      areaPath = `${linePath} L ${pts.at(-1).x} ${H - padB + 8} L ${pts[0].x} ${H - padB + 8} Z`;
+    }
+
+    const avgY = Math.round(yOf(avg) * 10) / 10;
+    const avgLabel = mode === "meals"
+      ? `月均 ${(Math.round(avg * 10) / 10)} 餐/天`
+      : `月均 ${Math.round(avg)} kcal`;
+
+    // Peak point for highlight callout
+    let peak = pts[0];
+    for (const p of pts) {
+      if ((mode === "meals" ? p.meals : p.kcal) > (mode === "meals" ? peak.meals : peak.kcal)) peak = p;
+    }
+    const peakText = `${Number(peak.date.slice(5, 7))}.${Number(peak.date.slice(8))} 最丰盛 · ${peak.meals}餐`;
+    const pillW = Math.min(132, Math.max(106, peakText.length * 8.2));
+    const pillX = Math.max(padL, Math.min(W - padR - pillW, Math.round(peak.x - pillW / 2)));
+
+    const lastDay = series.length;
+    const tickDays = [1, Math.round(lastDay * 0.25), Math.round(lastDay * 0.5), Math.round(lastDay * 0.75), lastDay];
+    const ticks = [...new Set(tickDays)].map((d) => ({
+      x: Math.round(xOf(d - 1) * 10) / 10,
+      label: d + "日",
+      anchor: d === 1 ? "start" : d === lastDay ? "end" : "middle"
+    }));
+
+    return { linePath, areaPath, avgY, avgLabel, pts, peak, peakText, pillX, pillW, ticks, count: valid.length };
+  }
+
+  function monthProfile(month) {
+    const next = Journal.addMonths(month, 1);
+    const endOfMonth = Journal.addDays(next, -1);
+    const toDate = endOfMonth < Journal.today ? endOfMonth : Journal.today;
+    const monthNumber = Number(month.slice(5, 7));
+
+    const series = [];
+    const catMap = new Map();
+    const stateTally = new Map();
+    let totalMeals = 0, loggedDays = 0;
+    let sumCarb = 0, sumPro = 0, sumFat = 0;
+    const heroStickers = [];
+    const seenStickerNames = new Set();
+
+    for (let date = month, idx = 1; date < next; date = Journal.addDays(date, 1), idx++) {
+      const entry = Journal.day(date);
+      const stateMeta = Journal.dayStateMeta ? Journal.dayStateMeta(date) : null;
+      if (stateMeta) {
+        const key = stateMeta.custom ? "custom:" + stateMeta.label : stateMeta.tone;
+        const prev = stateTally.get(key) ?? { tone: stateMeta.tone, icon: stateMeta.icon, label: stateMeta.label, count: 0 };
+        prev.count++;
+        stateTally.set(key, prev);
+      }
+      if (entry.meals.length) {
+        loggedDays++;
+        totalMeals += entry.meals.length;
+        if (entry.macroKnown[0]) sumCarb += entry.grams[0];
+        if (entry.macroKnown[1]) sumPro += entry.grams[1];
+        if (entry.macroKnown[2]) sumFat += entry.grams[2];
+        const groups = FoodStickers.groups(entry.meals, date, "album");
+        for (const group of groups) {
+          const items = group.foods.length ? group.foods : [{ name: group.name, hasSticker: false, nutrients: {} }];
+          for (const item of items) {
+            const cat = classifyFood(item);
+            const cur = catMap.get(cat.id) ?? { ...cat, count: 0, sticker: null, photo: "" };
+            cur.count++;
+            if (item.hasSticker && !cur.sticker) cur.sticker = item;
+            else if (!cur.photo && item.photo) cur.photo = item.photo;
+            catMap.set(cat.id, cur);
+            if (item.hasSticker && !seenStickerNames.has(item.name) && heroStickers.length < 3) {
+              seenStickerNames.add(item.name);
+              heroStickers.push(item);
+            }
+          }
+        }
+      }
+      series.push({
+        date, dayNum: idx, meals: entry.meals.length, kcal: entry.kcal,
+        stateTone: stateMeta?.tone ?? null
+      });
+    }
+
+    const categories = [...catMap.values()].sort((a, b) => b.count - a.count).slice(0, 5);
+    const totalMacroKcal = sumCarb * 4 + sumPro * 4 + sumFat * 9;
+    let macros = null;
+    if (totalMacroKcal > 0) {
+      const carb = Math.round((sumCarb * 4 / totalMacroKcal) * 100);
+      const pro = Math.round((sumPro * 4 / totalMacroKcal) * 100);
+      const fat = Math.max(0, 100 - carb - pro);
+      let dominant = { key: "balanced", label: "营养均衡", badge: "三项均衡" };
+      if (pro >= 26) dominant = { key: "pro", label: "蛋白质", badge: "本月最强 · 蛋白质" };
+      else if (carb >= 52) dominant = { key: "carb", label: "碳水", badge: "能量主力 · 碳水" };
+      else if (fat >= 34) dominant = { key: "fat", label: "脂肪", badge: "本月偏高 · 脂肪" };
+      macros = { carb, pro, fat, dominant };
+    }
+
+    const topCat = categories[0] ?? null;
+    const goodStateDays = [...stateTally.values()]
+      .filter((s) => s.tone === "light" || s.tone === "spirit")
+      .reduce((a, b) => a + b.count, 0);
+
+    // Fun, warm diet persona title
+    let title = "认真吃饭记录家";
+    if (macros?.dominant.key === "pro" || topCat?.id === "protein") title = "轻盈蛋白星人";
+    else if (topCat?.id === "veg") title = "蔬果小花园主";
+    else if (topCat?.id === "grain" && (macros?.carb ?? 0) >= 50) title = "碳水快乐派";
+    else if (topCat?.id === "drink") title = "咖啡续命艺术家";
+    else if (topCat?.id === "fruit") title = "鲜果元气派";
+    else if (macros?.dominant.key === "balanced" && loggedDays >= 3) title = "均衡好好吃星人";
+
+    const descParts = [];
+    if (topCat) descParts.push(`这个月最常吃${topCat.label}`);
+    if (macros?.dominant.key === "pro") descParts.push("蛋白质占比表现突出");
+    else if (macros?.dominant.key === "balanced") descParts.push("碳水、蛋白与脂肪搭配很稳");
+    if (goodStateDays > 0) descParts.push(`有 ${goodStateDays} 天身体都觉得轻盈或精神`);
+    const desc = descParts.length
+      ? descParts.join("，") + "。"
+      : `这个月已经记下 ${totalMeals} 餐，继续顺手贴贴纸，本月画像会越来越丰富。`;
+
+    const tags = [];
+    if (topCat) tags.push({ tone: "green", text: "最常吃 · " + topCat.label });
+    if (macros) tags.push({ tone: "purple", text: "最强营养 · " + macros.dominant.label });
+
+    const statesList = [...stateTally.values()].sort((a, b) => b.count - a.count);
+    const totalStateDays = statesList.reduce((a, b) => a + b.count, 0);
+
+    // Best dish paired with good feeling/state for washi-tape note
+    const monthFoods = foods(month, toDate);
+    const bestDish = monthFoods
+      .map((f) => {
+        const goodTimes = f.times.filter((t) => t.state === "light" || t.state === "spirit" || t.feelings.some((id) => feelingTone(id) === "good")).length;
+        return { name: f.name, count: f.count, goodTimes, rate: f.count ? Math.round((goodTimes / f.count) * 100) : 0 };
+      })
+      .filter((f) => f.goodTimes >= 1)
+      .sort((a, b) => b.goodTimes - a.goodTimes || b.rate - a.rate)[0];
+
+    const tapeNote = bestDish
+      ? (bestDish.count >= 2
+          ? `这个月吃「${bestDish.name}」的日子里，有 ${bestDish.rate}% 都觉得轻盈或舒服，身体很喜欢这组搭配。`
+          : `吃「${bestDish.name}」那天状态不错，下次想不出吃什么时可以再来一份。`)
+      : (totalStateDays > 0
+          ? `这个月已经顺手记下 ${totalStateDays} 天身体状态，继续记录就能发现最让你轻盈的搭配。`
+          : "在本周页点一下「今天感觉怎么样」，就能把饮食和身体状态串起来看。");
+
+    return {
+      hasData: totalMeals > 0 || totalStateDays > 0,
+      monthNumber, totalMeals, loggedDays,
+      persona: { title, desc, tags, stickers: heroStickers },
+      curveKcal: buildCurve(series, "kcal"),
+      curveMeals: buildCurve(series, "meals"),
+      categories,
+      macros,
+      statesList,
+      totalStateDays,
+      tapeNote
+    };
+  }
+
+  window.Insights = { week, movement, sugarWeek, review, refinedLunch, foods, feelingLabel, plainName, monthProfile };
+
+  if (typeof customElements !== "undefined" && !customElements.get("album-rhythm-curve")) {
+    const toneHex = { light: "#66BC8E", spirit: "#EBB044", ok: "#B8B0A4", sleepy: "#8B6EEB", puffy: "#649BD8", none: "#8B6EEB" };
+    class AlbumRhythmCurve extends HTMLElement {
+      static get observedAttributes() { return ["data-curve"]; }
+      connectedCallback() { this.draw(); }
+      attributeChangedCallback() { if (this.isConnected) this.draw(); }
+      draw() {
+        const raw = this.getAttribute("data-curve");
+        if (!raw) { this.innerHTML = ""; return; }
+        let c;
+        try { c = JSON.parse(raw); } catch { this.innerHTML = ""; return; }
+        if (!c || !c.pts || !c.pts.length) { this.innerHTML = ""; return; }
+        const uid = "rc" + Math.random().toString(36).slice(2, 7);
+        const avgLabelY = c.avgY < 34 ? c.avgY + 12 : c.avgY - 5;
+        const dots = c.pts.map((p) => {
+          const isPeak = p.date === c.peak.date && c.pts.length > 1;
+          const fill = isPeak ? "#7859E8" : (toneHex[p.tone] || "#8B6EEB");
+          const stroke = isPeak ? "#FFFFFF" : "#F3F2EF";
+          return `<circle cx="${p.x}" cy="${p.y}" r="${isPeak ? 4.8 : 3.3}" fill="${fill}" stroke="${stroke}" stroke-width="${isPeak ? 2.2 : 1.8}"/>`;
+        }).join("");
+        const ticks = c.ticks.map((t) =>
+          `<text x="${t.x}" y="109" text-anchor="${t.anchor}" font-size="9.5" font-weight="600" fill="#9B9389">${t.label}</text>`
+        ).join("");
+        const peakHtml = c.pts.length >= 2
+          ? `<g transform="translate(${c.pillX}, 2)"><rect x="0" y="0" width="${c.pillW}" height="19" rx="9.5" fill="#262421"/><text x="${c.pillW / 2}" y="12.6" text-anchor="middle" font-size="9.2" font-weight="700" fill="#FAF8F4">${c.peakText}</text></g>`
+          : "";
+        this.innerHTML = `<svg viewBox="0 0 340 114" width="100%" height="114" role="img" aria-label="本月饮食节奏曲线" style="display:block;overflow:visible;">
+          <defs>
+            <linearGradient id="${uid}f" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#8B6EEB" stop-opacity="0.26"/>
+              <stop offset="68%" stop-color="#76C79B" stop-opacity="0.09"/>
+              <stop offset="100%" stop-color="#76C79B" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="${uid}s" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#66BC8E"/>
+              <stop offset="52%" stop-color="#7859E8"/>
+              <stop offset="100%" stop-color="#EBB044"/>
+            </linearGradient>
+          </defs>
+          <line x1="10" y1="${c.avgY}" x2="330" y2="${c.avgY}" stroke="#D8D0C4" stroke-width="1.2" stroke-dasharray="4 4"/>
+          <text x="12" y="${avgLabelY}" text-anchor="start" font-size="9.2" font-weight="700" fill="#9A9186">${c.avgLabel}</text>
+          <path d="${c.areaPath}" fill="url(#${uid}f)"/>
+          <path d="${c.linePath}" fill="none" stroke="url(#${uid}s)" stroke-width="2.8" stroke-linecap="round"/>
+          ${dots}
+          ${peakHtml}
+          ${ticks}
+        </svg>`;
+      }
+    }
+    customElements.define("album-rhythm-curve", AlbumRhythmCurve);
+  }
 })();

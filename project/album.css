@@ -2,8 +2,13 @@
 .album-screen { gap: 12px; }
 .album-head { display: flex; align-items: baseline; gap: 10px; }
 .album-count { margin: 0; font: 700 13px var(--hh-num); color: var(--hh-muted); }
-.album-head .album-plan-link { margin-left: auto; align-self: center; }
-.album-head .settings-dot { display: block; width: 22px; height: 22px; border-radius: 50%; background: #CFC9C1; }
+.album-head .album-plan-link { position: relative; display: grid; place-items: center; margin-left: auto; align-self: center; width: 44px; height: 44px; border-radius: 14px; background: transparent; }
+.album-head .album-plan-link img { position: absolute; width: 26px; height: 26px; pointer-events: none; }
+.album-head .album-plan-link .plan-link-idle { filter: saturate(0.25); }
+.album-head .album-plan-link .plan-link-active { opacity: 0; }
+.album-head .album-plan-link:is(:active, :focus-visible, [data-active="true"]) { background: #ECE8FB; opacity: 1; }
+.album-head .album-plan-link:is(:active, :focus-visible, [data-active="true"]) .plan-link-idle { opacity: 0; }
+.album-head .album-plan-link:is(:active, :focus-visible, [data-active="true"]) .plan-link-active { opacity: 1; }
 .album-tabs { display: flex; gap: 6px; padding: 4px; border-radius: 999px; background: #fff; box-shadow: 0 6px 18px rgba(60, 45, 30, .05); }
 .album-tabs button { flex: 1; min-height: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--hh-muted); font: inherit; font-size: 14px; font-weight: 700; }
 .album-tabs button[aria-pressed="true"] { background: var(--hh-dark); color: #fff; }
@@ -34,7 +39,7 @@
 .album-day-sticker { position: absolute; top: calc(4px + var(--j) * 5px); left: 50%; width: calc(34px - var(--j) * 6px); transform: translateX(calc(-50% + var(--j) * 6px)) rotate(var(--tilt)); z-index: calc(2 - var(--j)); }
 .album-day-sticker food-sticker { display: block; width: 100%; }
 .album-day-photo { position: absolute; top: 6px; left: 50%; width: 28px; height: 28px; margin-left: -14px; border: 2px solid #fff; border-radius: 50%; object-fit: cover; }
-.album-day-period { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--rb-rose); z-index: 3; }
+.album-day-period { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; width: 13px; height: 13px; border-radius: 50%; background: rgba(255, 255, 255, .92); z-index: 3; }
 .album-day-refined { position: absolute; bottom: 3px; right: 3px; display: grid; place-items: center; width: 13px; height: 13px; border-radius: 4px; background: #fff; z-index: 3; }
 .album-day .plan-markers { position: absolute; top: 3px; left: 3px; z-index: 3; }
 .album-month-foot { display: flex; justify-content: space-between; gap: 8px; margin: 10px 6px 0; font-size: 11.5px; color: var(--hh-muted); }
@@ -122,8 +127,8 @@
 .food-time em[data-tone="warn"] { background: var(--rb-orange-soft); color: var(--rb-orange-deep); }
 .food-again { display: grid; place-items: center; min-height: 50px; margin-top: 4px; border-radius: 25px; background: var(--hh-purple); color: #fff !important; font-size: 15px; font-weight: 700; }
 .food-screen { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
-/* Match pass: bigger overlapping day stickers, quiet settings dot, today outlined in green. */
-.album-head .album-plan-link { width: 44px; height: 44px; background: transparent !important; box-shadow: none !important; }
+/* Match pass: bigger overlapping day stickers, plan clipboard icon, today outlined in green. */
+.album-head .album-plan-link { width: 44px; height: 44px; box-shadow: none !important; }
 .album-day-sticker { top: calc(3px + var(--j) * 4px); width: calc(38px - var(--j) * 6px); transform: translateX(calc(-62% + var(--j) * 14px)) rotate(var(--tilt)); }
 .album-day-sticker:only-child, .album-day-face > .album-day-sticker:first-child:nth-last-child(2) { transform: translateX(-50%); }
 .album-day[data-today="true"] { box-shadow: inset 0 0 0 2px var(--rb-green); }
@@ -166,3 +171,135 @@
 /* The day's picture and number are decoration; taps go to the link or plan button underneath. */
 .album-day-face, .album-day-face * { pointer-events: none; }
 .album-day .calendar-cell-target { z-index: 4; }
+
+/* ---------- v9: Borderless calendar + Editorial Monthly Gazette ---------- */
+.album-month.album-month--open { padding: 4px 0 6px; border-radius: 0; background: transparent; box-shadow: none; }
+.album-month--open .album-month-head { padding: 0 2px; }
+.album-month--open .album-cal { gap: 5px 4px; }
+.album-month--open .album-day { aspect-ratio: 1 / 1.06; border-radius: 14px; background: rgba(255, 255, 255, .48); }
+.album-month--open .album-day[data-empty="false"] { background: #fff; box-shadow: 0 3px 10px rgba(48, 39, 28, .05); }
+.album-month--open .album-day[data-empty="true"] { aspect-ratio: auto; height: 34px; background: transparent; }
+.album-month--open .album-day[data-selected="true"] { background: #F4F0FE; box-shadow: 0 0 0 2px var(--hh-purple), 0 6px 14px rgba(122, 102, 224, .16); }
+.album-month--open .album-day[data-today="true"]:not([data-selected="true"]) { box-shadow: inset 0 0 0 1.8px var(--rb-green); }
+.album-month--open .album-day-face b { top: 4px; left: 5px; right: auto; bottom: auto; text-align: left; font-size: 10px; line-height: 1; color: #8B8379; }
+.album-month--open .album-day[data-selected="true"] .album-day-face b { color: var(--hh-purple-deep); }
+.album-month--open .album-day[data-empty="true"] .album-day-face b { top: 50%; left: 0; right: 0; text-align: center; transform: translateY(-50%); font-size: 11px; color: #A39C94; }
+.album-day-dot { position: absolute; top: 5px; right: 5px; width: 5px; height: 5px; border-radius: 50%; z-index: 3; }
+.album-day-dot[data-state="light"] { background: #66BC8E; }
+.album-day-dot[data-state="spirit"] { background: #EBB044; }
+.album-day-dot[data-state="ok"] { background: #C2BAB0; }
+.album-day-dot[data-state="sleepy"] { background: #8B6EEB; }
+.album-day-dot[data-state="puffy"] { background: #649BD8; }
+.album-month--open .album-day-sticker { top: auto; bottom: 2px; left: 54%; width: calc(30px - var(--j) * 5px); transform: translateX(calc(-50% + var(--j) * 7px)) rotate(var(--tilt)); }
+.album-month--open .album-day-photo { top: auto; bottom: 3px; left: 54%; width: 28px; height: 28px; margin-left: -14px; }
+.album-month--open .album-day-period { top: auto; bottom: 3px; left: 4px; right: auto; }
+
+/* Inline Day Quick-Peek Ribbon */
+.album-day-ribbon { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 14px; border-radius: 999px; background: rgba(255, 255, 255, .74); border: 1.2px dashed #DFD8CE; color: var(--hh-ink) !important; }
+.album-day-ribbon-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.album-day-ribbon-stack { display: flex; align-items: center; flex: none; }
+.album-day-ribbon-stack food-sticker { display: block; width: 24px; margin-left: -6px; }
+.album-day-ribbon-stack food-sticker:first-child { margin-left: 0; }
+.album-day-ribbon-text { display: flex; align-items: baseline; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.album-day-ribbon-text strong { font-size: 12.5px; color: var(--hh-ink); flex: none; }
+.album-day-ribbon-text em { font-style: normal; font-size: 12px; font-weight: 800; flex: none; color: #3A9668; }
+.album-day-ribbon-text em[data-tone="spirit"] { color: #C28219; }
+.album-day-ribbon-text em[data-tone="sleepy"] { color: #674AC9; }
+.album-day-ribbon-text em[data-tone="puffy"] { color: #3D7BC2; }
+.album-day-ribbon-text em[data-tone="ok"] { color: var(--hh-muted); }
+.album-day-ribbon-text small { font-size: 11.5px; color: var(--hh-muted); overflow: hidden; text-overflow: ellipsis; }
+.album-day-ribbon-go { flex: none; font-size: 12px; font-weight: 800; color: var(--hh-purple-deep); }
+
+/* Monthly Editorial Gazette */
+.album-screen { padding-bottom: calc(116px + env(safe-area-inset-bottom)); }
+.album-gazette { display: flex; flex-direction: column; gap: 0; margin: 6px 0 0; }
+.gazette-hero { position: relative; padding: 18px 4px 16px; background: none; }
+.gazette-hero::before { content: ""; position: absolute; inset: -8px 0 -10px; pointer-events: none; z-index: 0; background: radial-gradient(ellipse 56% 52% at 78% 42%, rgba(244, 201, 107, .24) 0%, rgba(244, 201, 107, 0) 70%), radial-gradient(ellipse 52% 52% at 24% 62%, rgba(124, 201, 160, .18) 0%, rgba(124, 201, 160, 0) 70%), radial-gradient(ellipse 48% 48% at 54% 52%, rgba(154, 130, 238, .12) 0%, rgba(154, 130, 238, 0) 70%); }
+.gazette-hero-copy { position: relative; z-index: 2; max-width: 100%; }
+.gazette-hero[data-has-stickers="true"] .gazette-hero-copy { max-width: 68%; }
+.gazette-stamp { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; background: #262421; color: #FAF8F4; font-size: 11px; font-weight: 700; transform: rotate(-2deg); box-shadow: 0 4px 10px rgba(38, 36, 33, .12); }
+.gazette-title { margin: 10px 0 0; font: 700 28px/1.15 "Journal Rounded", "Yuanti SC", "PingFang SC", system-ui, sans-serif; color: #23211E; letter-spacing: -.01em; }
+.gazette-desc { margin: 7px 0 0; font-size: 12.5px; line-height: 1.6; color: #5C564E; }
+.gazette-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.gazette-tag { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #E3F5EB; color: #2D7D54; }
+.gazette-tag[data-tone="purple"] { background: #ECE8FB; color: #5C40C6; }
+.gazette-hero-stickers { position: absolute; right: -2px; top: 10px; width: 122px; height: 142px; pointer-events: none; z-index: 1; }
+.gazette-hero-sticker { position: absolute; display: block; }
+.gazette-hero-sticker food-sticker { display: block; width: 100%; }
+.gazette-hero-sticker[data-idx="0"] { right: 4px; top: 2px; width: 78px; transform: rotate(8deg); }
+.gazette-hero-sticker[data-idx="1"] { right: 50px; top: 66px; width: 56px; transform: rotate(-11deg); }
+.gazette-hero-sticker[data-idx="2"] { right: 2px; top: 80px; width: 52px; transform: rotate(10deg); }
+
+.gazette-section { padding: 16px 4px 14px; border-top: 1.5px dashed #E3DCD1; }
+.gazette-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.gazette-sec-head h3 { margin: 0; font: 700 16.5px/1.2 "Journal Rounded", "Yuanti SC", "PingFang SC", system-ui, sans-serif; color: #262421; }
+.gazette-sec-sub { font-size: 11px; color: #8C847A; }
+
+/* Curve toggle pills */
+.gazette-curve-tabs { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: #EAE4DA; }
+.gazette-curve-tabs button { min-height: 26px; padding: 0 9px; border: 0; border-radius: 999px; background: transparent; color: #7D756B; font: inherit; font-size: 10.5px; font-weight: 700; cursor: pointer; }
+.gazette-curve-tabs button[aria-pressed="true"] { background: #fff; color: #262421; box-shadow: 0 1px 4px rgba(38, 36, 33, .08); }
+album-rhythm-curve { display: block; width: 100%; margin-top: 2px; }
+
+/* Proportional Sticker Bubble Constellation */
+.gazette-bubbles { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 10px; padding: 6px 0 8px; }
+.gazette-bubble { position: relative; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.gazette-bubble[data-rank="0"] { width: 112px; height: 112px; }
+.gazette-bubble[data-rank="1"] { width: 96px; height: 96px; }
+.gazette-bubble[data-rank="2"] { width: 84px; height: 84px; }
+.gazette-bubble[data-rank="3"] { width: 76px; height: 76px; }
+.gazette-bubble[data-rank="4"] { width: 70px; height: 70px; }
+.gazette-bubble[data-tone="mint"] { background: radial-gradient(circle at 35% 30%, #F1FBF5, #DFF4E8); }
+.gazette-bubble[data-tone="lavender"] { background: radial-gradient(circle at 35% 30%, #F6F3FE, #E8E1FA); }
+.gazette-bubble[data-tone="amber"] { background: radial-gradient(circle at 35% 30%, #FFF9EE, #FBECC9); }
+.gazette-bubble[data-tone="peach"] { background: radial-gradient(circle at 35% 30%, #FFF4F0, #FCE5DC); }
+.gazette-bubble[data-tone="sky"] { background: radial-gradient(circle at 35% 30%, #F2F8FE, #E2F0FC); }
+.gazette-top-crown { position: absolute; top: -5px; left: 4px; padding: 2px 6px; border-radius: 999px; background: #262421; color: #F4C96B; font-size: 9.5px; font-weight: 800; transform: rotate(-8deg); z-index: 2; }
+.gazette-bubble-art { display: grid; place-items: center; width: 68%; height: 68%; }
+.gazette-bubble-art food-sticker { display: block; width: 100%; }
+.gazette-bubble-art img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 2px solid #fff; }
+.gazette-bubble-tag { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); padding: 2.5px 8px; border-radius: 999px; background: #fff; color: #2B2825; font-size: 10.5px; font-weight: 700; white-space: nowrap; box-shadow: 0 3px 8px rgba(38, 36, 33, .09); z-index: 2; }
+.gazette-bubble-tag em { font-style: normal; color: var(--hh-purple-deep); margin-left: 3px; }
+
+/* Full-width Tactile Nutrient Ribbon */
+.gazette-nutri-badge { padding: 3px 9px; border-radius: 999px; background: #ECE8FB; color: #6547D4; font-size: 10.5px; font-weight: 700; }
+.gazette-ribbon { display: flex; gap: 5px; height: 24px; margin-top: 6px; }
+.gazette-rb-seg { display: flex; align-items: center; justify-content: center; border-radius: 999px; font-size: 11px; font-weight: 800; color: #fff; min-width: 12px; }
+.gazette-rb-seg[data-key="carb"] { background: linear-gradient(90deg, #F0BF60, #E8AC46); }
+.gazette-rb-seg[data-key="pro"] { background: linear-gradient(90deg, #8B6EEB, #7252E2); box-shadow: 0 4px 12px rgba(120, 89, 232, .22); }
+.gazette-rb-seg[data-key="fat"] { background: linear-gradient(90deg, #80CCA3, #66BC8E); }
+.gazette-nutri-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.gazette-ns { display: flex; align-items: baseline; gap: 5px; }
+.gazette-ns-label { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; color: #777067; }
+.gazette-ns-label i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
+.gazette-ns-label i[data-key="carb"] { background: #ECBA58; }
+.gazette-ns-label i[data-key="pro"] { background: #7D5EE6; }
+.gazette-ns-label i[data-key="fat"] { background: #74C599; }
+.gazette-ns strong { font: 800 15.5px var(--hh-num); color: #262421; }
+
+/* Mood Spectrum + Washi-Tape Note */
+.gazette-mood-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.gazette-mood-pill { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: #ECE8E1; color: #6C655C; }
+.gazette-mood-pill[data-tone="light"] { background: #E4F5EC; color: #2D7D54; }
+.gazette-mood-pill[data-tone="spirit"] { background: #FDF1DA; color: #A66E17; }
+.gazette-mood-pill[data-tone="sleepy"] { background: #EFEBFB; color: #674AC9; }
+.gazette-mood-pill[data-tone="puffy"] { background: #E5EFFA; color: #3D7BC2; }
+.gazette-tape-note { position: relative; margin-top: 12px; padding: 12px 14px; border-radius: 16px; background: #FFFDF8; box-shadow: 0 5px 15px rgba(48, 39, 28, .06); transform: rotate(-.4deg); }
+.gazette-tape-strip { position: absolute; top: -6px; left: 20px; width: 42px; height: 11px; border-radius: 3px; background: rgba(124, 201, 160, .48); transform: rotate(-3deg); }
+.gazette-tape-note p { margin: 0; font-size: 12.5px; line-height: 1.55; color: #46413B; }
+
+.album-month-empty { margin: 8px 6px 0; padding: 16px 14px; border-radius: 20px; background: rgba(255, 255, 255, .64); border: 1.2px dashed #DFD8CE; font-size: 12.5px; line-height: 1.6; color: var(--hh-muted); text-align: center; }
+
+@media (max-width: 359px) {
+  .gazette-hero-copy { max-width: 74%; }
+  .gazette-title { font-size: 24px; }
+  .gazette-hero-stickers { width: 96px; }
+  .gazette-hero-sticker[data-idx="0"] { width: 64px; }
+  .gazette-hero-sticker[data-idx="1"] { width: 46px; right: 38px; top: 58px; }
+  .gazette-hero-sticker[data-idx="2"] { width: 44px; top: 72px; }
+  .gazette-bubble[data-rank="0"] { width: 98px; height: 98px; }
+  .gazette-bubble[data-rank="1"] { width: 86px; height: 86px; }
+  .gazette-bubble[data-rank="2"] { width: 76px; height: 76px; }
+  .gazette-bubble[data-rank="3"] { width: 68px; height: 68px; }
+  .gazette-bubble[data-rank="4"] { width: 64px; height: 64px; }
+}

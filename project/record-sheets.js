@@ -147,5 +147,50 @@
     } });
   }
 
-  window.RecordSheets = { exercise, feelings, note };
+  function customState(date) {
+    return JournalUI.openSheet({ title: "自定义这天感觉", description: "写一个自己的词，最多 6 个字", className: "rb-sheet rb-custom-state", render(sheet, close) {
+      const existing = Journal.customStateOn(date);
+      const fallback = existing ?? Journal.lastCustomState();
+      let tone = fallback?.tone ?? "light";
+      const input = el("input", "rb-custom-input");
+      input.type = "text";
+      input.maxLength = 6;
+      input.value = existing?.label ?? "";
+      input.placeholder = fallback?.label ? "比如 " + fallback.label : "比如 充实、微醺、元气";
+      input.setAttribute("aria-label", "自定义感受");
+      const tones = el("div", "rb-tone-grid");
+      for (const item of Journal.stateTones) {
+        const chip = button("", "rb-tone-chip", () => {
+          tone = item.id;
+          tones.querySelectorAll("button").forEach((node) => node.setAttribute("aria-pressed", String(node === chip)));
+        });
+        chip.dataset.tone = item.id;
+        chip.setAttribute("aria-pressed", String(item.id === tone));
+        chip.append(icon(item.icon, 16), el("span", "", item.label));
+        tones.append(chip);
+      }
+      const error = el("p", "rb-error");
+      error.setAttribute("role", "alert");
+      const commit = () => {
+        const value = input.value.trim();
+        if (!value) { error.textContent = "先写个简短的词吧，比如「充实」"; input.focus(); return; }
+        try { Journal.saveCustomState(date, value, tone); close(true); }
+        catch (failure) { error.textContent = failure.message || "暂时没能保存"; }
+      };
+      input.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); commit(); } });
+      const submit = button("记下来", "app-sheet-confirm", commit);
+      const nodes = [input, el("p", "rb-label", "选一个柔和底色"), tones, error, submit];
+      if (existing) {
+        nodes.push(button("清除自定义", "app-sheet-cancel", () => {
+          try { Journal.saveCustomState(date, ""); close(true); } catch { close(false); }
+        }));
+      } else {
+        nodes.push(button("取消", "app-sheet-cancel", () => close(false)));
+      }
+      sheet.append(...nodes);
+      return input;
+    } });
+  }
+
+  window.RecordSheets = { exercise, feelings, note, customState };
 })();

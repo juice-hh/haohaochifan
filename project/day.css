@@ -243,9 +243,20 @@ body { margin: 0; }
 .tl-feelings .feeling-bubble { padding: 0 9px; font-size: 11.5px; }
 .tl-line-button { width: 100%; min-height: 36px; padding: 6px 0 0; border: 0; background: transparent; font: inherit; text-align: left; color: var(--day-muted); }
 .tl-line-button em { margin-left: auto; color: #C1BBB3; font-style: normal; font-size: 11px; }
-/* Pass 4: cards without in-card buttons, like the design. */
-.tl-meal-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 4px; color: inherit !important; }
-.day-timeline .day-meal-card { padding-bottom: 10px; }
+/* Pass 4: cards with subtle edit/delete icon buttons and responsive macro line. */
+.tl-meal-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; color: inherit !important; }
+.tl-meal-head h2 { display: inline-flex; align-items: center; gap: 5px; }
+.day-timeline .day-meal-card { padding-bottom: 6px; }
 .tl-plate-row { padding-bottom: 0; }
 .tl-feelings { align-self: center; padding-top: 6px; }
 .tl-food { color: inherit !important; }
+.tl-meal-tools { position: static; display: flex; justify-content: flex-end; gap: 2px; margin: -2px -2px 0 0; }
+.tl-meal-tools .app-icon-button { width: 34px; height: 34px; min-height: 34px; border: 0; border-radius: 50%; background: transparent; color: #B8B2AA; }
+.tl-meal-tools button.app-icon-button { color: #D4A0A7; }
+.tl-line-button { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.tl-line-button em { display: inline-flex; align-items: center; gap: 3px; }
+.tl-line-action { margin-left: auto; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #C1BBB3; }
+@media (max-width: 389px) {
+  .day-macro-line { flex-wrap: wrap; gap: 6px 10px; }
+  .day-macro-line .day-focus-nutrients { margin-left: 0; }
+}

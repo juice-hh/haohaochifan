@@ -7,17 +7,18 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261130-2">
-<link rel="stylesheet" href="./period.css?v=20261127-6">
+<link rel="stylesheet" href="./mobile.css?v=20261203-2">
+<link rel="stylesheet" href="./period.css?v=20261203-5">
 <title>好好吃饭 经期记录</title>
 <script src="./support.js?v=20261125"></script>
-<script src="./journal.js?v=20261127-5"></script>
+<script src="./journal.js?v=20261203-2"></script>
 <script src="./interactions.js?v=20261125"></script>
-<script src="./navigation.js?v=20261127-3"></script>
-<script src="./app-icons.js?v=20261127-1"></script>
+<script src="./navigation.js?v=20261203-2"></script>
+<script src="./record-sheets.js?v=20261203-2"></script>
+<script src="./app-icons.js?v=20261202-1"></script>
 <script src="./nutrition-visual.js?v=20261127-1"></script>
 <script src="./food-stickers.js?v=20261127-1"></script>
-<script src="./insights.js?v=20261127-6"></script>
+<script src="./insights.js?v=20261203-2"></script>
 </head>
 <body style="margin:0">
 <x-dc>
@@ -26,6 +27,12 @@
     <a class="app-icon-button" href="{{backHref}}" aria-label="返回"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></a>
     <h1 class="period-title">{{title}}</h1>
     <sc-if value="{{review}}"><button type="button" class="period-share" onClick="{{saveImage}}">存成图片</button></sc-if>
+    <sc-if value="{{record}}">
+      <span class="period-head-switch">
+        <span>记录已开启</span>
+        <button type="button" class="app-switch" role="switch" aria-checked="true" aria-label="记录经期" onClick="{{disable}}"></button>
+      </span>
+    </sc-if>
   </header>
 
   <sc-if value="{{off}}">
@@ -91,39 +98,105 @@
       </sc-for>
     </section>
     <p class="period-care"><hh-icon name="period" size="16"></hh-icon><span>痛经不用硬扛，按医生建议可以早点吃止痛药。<strong>疼得很厉害或突然加重，请去看医生。</strong></span></p>
+    <button type="button" class="period-cancel period-cancel--review" onClick="{{cancelReview}}">记错了，删除这次经期记录</button>
   </sc-if>
 
   <sc-if value="{{record}}">
-    <section class="period-card">
-      <div class="period-toggle"><span class="period-toggle-icon"><hh-icon name="period" size="22"></hh-icon></span><span><strong>记录经期</strong><small>选择开启，可以随时关掉</small></span>
-        <button type="button" class="app-switch" role="switch" aria-checked="true" aria-label="记录经期" onClick="{{disable}}"></button></div>
-      <p class="period-privacy">经期记录只保存在这台手机上，不会上传。识别饭菜时也不会带上。</p>
-    </section>
-    <section class="period-card">
-      <div class="period-status">
-        <span class="period-ring" style="{{record.ring}}"><strong>{{record.big}}<small>{{record.bigLabel}}</small></strong></span>
-        <span><strong class="period-status-title">{{record.title}}</strong><small>{{record.note}}</small></span>
-      </div>
-      <sc-if value="{{record.active}}">
-        <p class="rb-label">{{record.dayLabel}}的量</p>
-        <div class="period-flow" role="group" aria-label="量">
-          <sc-for list="{{record.flows}}" as="f"><button type="button" aria-pressed="{{f.on}}" onClick="{{f.pick}}"><span aria-hidden="true"><sc-for list="{{f.dots}}" as="x"><i></i></sc-for></span>{{f.label}}</button></sc-for>
+    <p class="period-privacy-line">仅存在这台手机上，不会上传，识别饭菜时也不会带上</p>
+
+    <section class="period-cal-wrap" aria-label="经期日历">
+      <div class="period-cal-top">
+        <div class="period-cal-nav">
+          <button type="button" class="period-cal-arrow" aria-label="上个月" onClick="{{record.prevMonth}}"><hh-icon name="left" size="16"></hh-icon></button>
+          <strong>{{record.monthLabel}}</strong>
+          <button type="button" class="period-cal-arrow" aria-label="下个月" onClick="{{record.nextMonth}}"><hh-icon name="right" size="16"></hh-icon></button>
         </div>
-        <p class="rb-label">身体感觉 可多选</p>
+        <span class="period-cal-hint">点日期标记 / 取消</span>
+      </div>
+      <div class="period-cal-dow" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+      <div class="period-cal-grid">
+        <sc-for list="{{record.calCells}}" as="c">
+          <div class="period-cal-cell" data-empty="{{c.empty}}" data-period="{{c.period}}" data-edge="{{c.edge}}" data-selected="{{c.selected}}" data-future="{{c.future}}" data-today="{{c.today}}">
+            <sc-if value="{{c.date}}">
+              <button type="button" class="period-cal-btn" aria-disabled="{{c.future}}" aria-pressed="{{c.selected}}" aria-label="{{c.aria}}" onClick="{{c.pick}}">
+                <span class="period-cal-num">{{c.day}}</span>
+                <sc-if value="{{c.todayBool}}"><span class="period-cal-today">今</span></sc-if>
+              </button>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section class="period-card period-editor">
+      <div class="period-editor-head">
+        <div class="period-editor-left">
+          <span class="period-editor-badge" data-active="{{record.activeStr}}"><hh-icon name="period" size="20"></hh-icon></span>
+          <div>
+            <strong class="period-editor-title">{{record.title}}</strong>
+            <small class="period-editor-note">{{record.note}}</small>
+          </div>
+        </div>
+        <sc-if value="{{record.active}}">
+          <span class="period-status-pill"><i></i>经期中</span>
+        </sc-if>
+      </div>
+
+      <sc-if value="{{record.active}}">
+        <div class="period-sec-lbl">
+          <span>{{record.dayLabel}}的量</span>
+          <em>左右滑动或轻点 · {{record.flowLabel}}</em>
+        </div>
+        <div class="period-flow-slider" style="--pos:{{record.flowPos}}">
+          <div class="period-slider-track-wrap">
+            <div class="period-slider-track" aria-hidden="true">
+              <div class="period-slider-fill"></div>
+              <span class="period-slider-stop" style="left:6%"></span>
+              <span class="period-slider-stop" style="left:50%"></span>
+              <span class="period-slider-stop" style="left:94%"></span>
+              <span class="period-slider-thumb"><hh-icon name="period" size="16"></hh-icon></span>
+            </div>
+            <input type="range" class="period-slider-input" min="0" max="2" step="1" value="{{record.flowIndex}}" aria-label="{{record.dayLabel}}的量" onInput="{{record.slideFlow}}" onChange="{{record.slideFlow}}">
+          </div>
+          <div class="period-slider-labels" role="group" aria-label="量">
+            <sc-for list="{{record.flows}}" as="f">
+              <button type="button" aria-pressed="{{f.on}}" onClick="{{f.pick}}"><span aria-hidden="true"><sc-for list="{{f.dots}}" as="x"><i></i></sc-for></span>{{f.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+
+        <div class="period-sec-lbl">
+          <span>身体感觉</span>
+          <em>点选，可多选</em>
+        </div>
         <div class="rb-presets period-feelings">
           <sc-for list="{{record.feelings}}" as="f"><button type="button" class="rb-chip" aria-pressed="{{f.on}}" onClick="{{f.pick}}">{{f.label}}</button></sc-for>
         </div>
-        <button type="button" class="period-end" onClick="{{record.end}}">经期结束了</button>
+
+        <div class="period-editor-foot">
+          <button type="button" class="period-unmark" onClick="{{record.unmarkDay}}">这天没来，取消标记</button>
+          <sc-if value="{{record.canEnd}}">
+            <button type="button" class="period-end-pill" onClick="{{record.end}}">经期结束了</button>
+          </sc-if>
+        </div>
       </sc-if>
+
       <sc-if value="{{record.canStart}}">
         <button type="button" class="period-start" onClick="{{record.start}}">{{record.startLabel}}</button>
       </sc-if>
     </section>
 
-    <section class="period-tip">
-      <h2>经期想多吃，很正常</h2>
-      <p>经期前后身体消耗变大，会更想吃甜的、吃主食。想吃就吃一点，换成更温和的选择，会舒服很多。</p>
-      <div class="period-snacks"><span><img src="./icons/food/yogurt.png" alt="">酸奶</span><span><img src="./icons/food/orange.png" alt="">水果</span><span><img src="./icons/food/onigiri.png" alt="">饭团</span><span><img src="./icons/food/latte.png" alt="">热饮</span></div>
+    <section class="period-tip period-tip--compact">
+      <div class="period-tip-copy">
+        <h2>经期想多吃，很正常</h2>
+        <p>想吃就吃一点，换成温和的选择，身体会舒服很多。</p>
+      </div>
+      <div class="period-snacks period-snacks--overlap" aria-hidden="true">
+        <img src="./icons/food/yogurt.png" alt="" draggable="false">
+        <img src="./icons/food/orange.png" alt="" draggable="false">
+        <img src="./icons/food/onigiri.png" alt="" draggable="false">
+        <img src="./icons/food/latte.png" alt="" draggable="false">
+      </div>
     </section>
 
     <sc-if value="{{history}}">
@@ -145,12 +218,53 @@ class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.date = Journal.selected(Journal.today);
-    this.state = { error: "", reviewStart: Journal.params.get("review") === "1" ? this.date : null };
+    const initial = this.date > Journal.today ? Journal.today : this.date;
+    this.state = {
+      error: "",
+      reviewStart: Journal.params.get("review") === "1" ? this.date : null,
+      selectedDate: initial,
+      calMonth: Journal.monthStart(initial)
+    };
   }
 
   act(work) {
     try { work(); this.setState({ error: "" }); }
     catch (failure) { this.setState({ error: failure.message || "暂时没能保存，请重试。" }); }
+  }
+
+  async cancelRun(run, exitReview = false) {
+    if (!run) return;
+    const range = run.start === run.end
+      ? Journal.shortDate(run.start)
+      : Journal.shortDate(run.start) + " 至 " + Journal.shortDate(run.end);
+    const ok = await JournalUI.openSheet({
+      title: exitReview ? "删除这次经期记录？" : "取消这次经期记录？",
+      description: "会移除 " + range + " 的经期记录，不会影响餐食和体重，随时可以重新记。",
+      className: "rb-sheet",
+      render(sheet, close) {
+        const confirm = document.createElement("button");
+        confirm.type = "button";
+        confirm.className = "backup-replace-btn";
+        confirm.textContent = exitReview ? "确认删除" : "确认取消";
+        confirm.onclick = () => close(true);
+        const keep = document.createElement("button");
+        keep.type = "button";
+        keep.className = "app-sheet-cancel";
+        keep.textContent = "先留着";
+        keep.onclick = () => close(false);
+        sheet.append(confirm, keep);
+        return keep;
+      }
+    });
+    if (!ok) return;
+    this.act(() => {
+      for (const day of run.recorded) Journal.removePeriodDay(day);
+      if (exitReview) {
+        const back = Journal.params.get("returnTo") || "Main";
+        window.history.replaceState(null, "", Journal.link("Period", this.date, { returnTo: back }));
+        this.state.reviewStart = null;
+      }
+    });
   }
 
   // Saves the review as a picture with the phone's own share or save sheet.
@@ -231,51 +345,117 @@ class Component extends DCLogic {
     if (!enabled && !reviewRun) return { ...base, title: "经期记录", off: true, review: null, record: null, history: null, habits: [] };
     if (reviewRun) {
       const review = this.reviewVals(reviewRun);
-      return { ...base, title: "这次经期", off: false, record: null, history: null, review, habits: review.habitList };
+      return { ...base, title: "这次经期", off: false, record: null, history: null, review, habits: review.habitList,
+        cancelReview: () => this.cancelRun(reviewRun, true) };
     }
 
     const today = Journal.today;
+    const selectedDate = this.state.selectedDate > today ? today : this.state.selectedDate;
+    const calMonth = this.state.calMonth || Journal.monthStart(selectedDate);
+    const nextMonth = Journal.addMonths(calMonth, 1);
     const current = runs.find((run) => !run.ended);
-    const todayRecord = Journal.periodOn(today);
     const ended = runs.filter((run) => run.ended);
     const cycles = ended.slice(1).map((run, i) => (Journal.asDate(run.start) - Journal.asDate(ended[i].start)) / 86400000).filter((days) => days >= 15 && days <= 60);
     const cycle = cycles.length ? Math.round(cycles.reduce((a, b) => a + b, 0) / cycles.length) : 0;
-    const flowOf = todayRecord?.flow;
-    let record;
-    if (current) {
-      const day = current.days.indexOf(today) + 1 || current.length;
-      record = {
-        active: true, canStart: false, big: String(day), bigLabel: "第几天", ring: "--p:" + Math.min(100, Math.round(day / 7 * 100)) + "%",
-        title: "经期中", note: Journal.shortDate(current.start) + "开始" + (cycle ? "  平均周期 " + cycle + " 天" : ""),
-        dayLabel: "今天",
-        flows: Journal.periodFlows.map((f) => ({ ...f, dots: Array(f.dots).fill(1), on: String(flowOf === f.id),
-          pick: () => this.act(() => Journal.savePeriodDay(today, { flow: f.id })) })),
-        feelings: Journal.periodFeelings.filter((f) => !f.extra).map((f) => ({ ...f, on: String(!!todayRecord?.feelings.includes(f.id)),
-          pick: () => this.act(() => {
-            const list = todayRecord?.feelings ?? [];
-            Journal.savePeriodDay(today, { feelings: list.includes(f.id) ? list.filter((id) => id !== f.id) : [...list, f.id] });
-          }) })),
-        end: () => {
-          try {
-            Journal.savePeriodDay(todayRecord ? today : current.recorded.at(-1), { end: true });
-            window.history.replaceState(null, "", Journal.link("Period", current.start, { review: "1", returnTo: back || "Main" }));
-            this.setState({ error: "", reviewStart: current.start });
-          } catch (failure) { this.setState({ error: failure.message }); }
+
+    // Build month calendar cells with connected rose pill edges
+    const isPeriodDay = (d) => Boolean(Journal.periodOn(d));
+    const calCells = Array.from({ length: (Journal.weekday(calMonth) + 6) % 7 }, () => ({
+      date: "", day: "", empty: "true", period: "false", edge: "none", selected: "false", future: "false", futureBool: false, today: "false", todayBool: false, aria: "", pick: () => {}
+    }));
+    for (let d = calMonth, idx = 1; d < nextMonth; d = Journal.addDays(d, 1), idx++) {
+      const marked = isPeriodDay(d);
+      const prevMarked = marked && isPeriodDay(Journal.addDays(d, -1));
+      const nextMarked = marked && isPeriodDay(Journal.addDays(d, 1));
+      const edge = !marked ? "none" : (prevMarked && nextMarked) ? "mid" : prevMarked ? "end" : nextMarked ? "start" : "single";
+      const future = d > today;
+      const isSelected = d === selectedDate;
+      calCells.push({
+        date: d, day: String(idx), empty: "false",
+        period: String(marked), edge,
+        selected: String(isSelected),
+        future: String(future), futureBool: future,
+        today: String(d === today), todayBool: d === today,
+        aria: Journal.shortDate(d) + (marked ? "，经期中，再点取消" : future ? "，未来日期" : "，点一下选中"),
+        pick: () => {
+          if (future) return;
+          if (isSelected) {
+            // Tapping the already-selected day toggles its period mark directly
+            this.act(() => {
+              if (marked) Journal.removePeriodDay(d);
+              else Journal.savePeriodDay(d, { flow: "medium", feelings: [], end: false });
+            });
+          } else {
+            this.setState({ selectedDate: d, error: "" });
+          }
         }
-      };
+      });
+    }
+
+    const selRecord = Journal.periodOn(selectedDate);
+    const selRun = Journal.periodFor(selectedDate);
+    const isSelectedActive = Boolean(selRecord);
+    const flowIds = ["light", "medium", "heavy"];
+    const flowOf = selRecord?.flow || "medium";
+    const flowIdx = Math.max(0, flowIds.indexOf(flowOf));
+    const flowPositions = ["6%", "50%", "94%"];
+    const flowLabel = Journal.periodFlows.find((f) => f.id === flowOf)?.label ?? "中";
+    const isTodaySel = selectedDate === today;
+    const dayLabel = isTodaySel ? "今天" : Journal.shortDate(selectedDate);
+
+    let title, note;
+    if (isSelectedActive) {
+      const dayNum = selRun ? selRun.days.indexOf(selectedDate) + 1 : 1;
+      title = Journal.shortDate(selectedDate) + " · 第 " + Math.max(1, dayNum) + " 天";
+      note = selRun ? Journal.shortDate(selRun.start) + "开始" + (cycle ? " · 平均周期 " + cycle + " 天" : "") : "已记为经期";
     } else {
       const last = ended.at(-1);
       const since = last ? Math.round((Journal.asDate(today) - Journal.asDate(last.start)) / 86400000) : null;
-      const next = last && cycle ? cycle - since : null;
-      record = {
-        active: false, canStart: true, big: since === null ? "0" : String(since), bigLabel: since === null ? "次" : "天前",
-        ring: "--p:" + (cycle && since !== null ? Math.min(100, Math.round(since / cycle * 100)) : 0) + "%",
-        title: last ? "不在经期" : "开始记第一次",
-        note: last ? "上次 " + Journal.shortDate(last.start) + "，" + last.length + " 天" + (next !== null && next > 0 ? "，预计 " + next + " 天后" : "") : "来了那天点「今天来了」",
-        startLabel: "今天来了",
-        start: () => this.act(() => Journal.savePeriodDay(today, { flow: "medium", feelings: [], end: false }))
-      };
+      const nextEst = last && cycle ? cycle - since : null;
+      title = Journal.shortDate(selectedDate) + " · 不在经期";
+      note = last
+        ? "上次 " + Journal.shortDate(last.start) + "（" + last.length + " 天）" + (nextEst !== null && nextEst > 0 ? "，预计 " + nextEst + " 天后" : "")
+        : "点下方按钮或再点一次日期即可标记";
     }
+
+    const record = {
+      monthLabel: calMonth.slice(0, 4) + " 年 " + Number(calMonth.slice(5, 7)) + " 月",
+      prevMonth: () => this.setState({ calMonth: Journal.addMonths(calMonth, -1), error: "" }),
+      nextMonth: () => this.setState({ calMonth: Journal.addMonths(calMonth, 1), error: "" }),
+      calCells,
+      active: isSelectedActive,
+      activeStr: String(isSelectedActive),
+      canStart: !isSelectedActive,
+      canEnd: Boolean(current && (!selRun || selRun.start === current.start)),
+      title, note, dayLabel,
+      flowIndex: String(flowIdx),
+      flowPos: flowPositions[flowIdx],
+      flowLabel,
+      slideFlow: (event) => {
+        const idx = Number(event.target.value);
+        const nextFlow = flowIds[idx] ?? "medium";
+        if (nextFlow !== flowOf) this.act(() => Journal.savePeriodDay(selectedDate, { flow: nextFlow }));
+      },
+      flows: Journal.periodFlows.map((f) => ({ ...f, dots: Array(f.dots).fill(1), on: String(flowOf === f.id),
+        pick: () => this.act(() => Journal.savePeriodDay(selectedDate, { flow: f.id })) })),
+      feelings: Journal.periodFeelings.filter((f) => !f.extra).map((f) => ({ ...f, on: String(!!selRecord?.feelings.includes(f.id)),
+        pick: () => this.act(() => {
+          const list = selRecord?.feelings ?? [];
+          Journal.savePeriodDay(selectedDate, { feelings: list.includes(f.id) ? list.filter((id) => id !== f.id) : [...list, f.id] });
+        }) })),
+      unmarkDay: () => this.act(() => Journal.removePeriodDay(selectedDate)),
+      end: () => {
+        if (!current) return;
+        try {
+          const endDate = Journal.periodOn(selectedDate) ? selectedDate : current.recorded.at(-1);
+          Journal.savePeriodDay(endDate, { end: true });
+          window.history.replaceState(null, "", Journal.link("Period", current.start, { review: "1", returnTo: back || "Main" }));
+          this.setState({ error: "", reviewStart: current.start });
+        } catch (failure) { this.setState({ error: failure.message }); }
+      },
+      startLabel: isTodaySel ? "今天来了" : "补记这天来了",
+      start: () => this.act(() => Journal.savePeriodDay(selectedDate, { flow: "medium", feelings: [], end: false }))
+    };
     const pastRuns = ended.slice(-4).reverse().map((run, i) => ({ label: (["上次 ", "再上次 "][i] ?? "") + Journal.shortDate(run.start), length: run.length,
       href: Journal.link("Period", run.start, { review: "1", returnTo: back || "Main" }) }));
     // Extra snacks per period day compared with other recorded days.

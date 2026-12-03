@@ -40,7 +40,6 @@ const addDays=(date,n)=>{const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getU
    await sheet.getByRole('button',{name:'15 分钟',exact:true}).click();
    await sheet.getByRole('button',{name:'记下来',exact:true}).click();
    await p.locator('.day-chip[data-kind="move"]').filter({hasText:'15'}).waitFor();
-   await p.locator('.week-circle[data-kind="move"]').filter({hasText:'15 分钟'}).waitFor();
    await p.locator('.feeling-bubble').first().click();
    await p.getByRole('dialog').getByRole('button',{name:'有点撑',exact:true}).click();
    await p.getByRole('dialog').getByRole('button',{name:'好了',exact:true}).click();

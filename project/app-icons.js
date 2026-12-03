@@ -44,7 +44,8 @@
     photo: '<rect x="3.4" y="5.4" width="17.2" height="13.6" rx="3.6" fill="currentColor" opacity=".22"/><rect x="3.4" y="5.4" width="17.2" height="13.6" rx="3.6" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m6.6 16 3.6-4 2.6 2.6 1.8-1.8 2.8 3.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
     scan: '<path d="M4 9V6.4A2.4 2.4 0 0 1 6.4 4H9M15 4h2.6A2.4 2.4 0 0 1 20 6.4V9M20 15v2.6a2.4 2.4 0 0 1-2.4 2.4H15M9 20H6.4A2.4 2.4 0 0 1 4 17.6V15" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M7.5 12h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     up: '<path d="M12 18.5V6m0 0-5 5m5-5 5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
-    down: '<path d="M12 5.5V18m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+    down: '<path d="M12 5.5V18m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+    share: '<path d="M12 14.5V4.5m0 0-4 4m4-4 4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M5 13.5v4A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" fill="none"/>'
   };
   const aliases = { pro: "protein", totalSugar: "sugar", kcal: "energy", calories: "energy" };
 

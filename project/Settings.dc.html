@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F3F2EF">
-<link rel="stylesheet" href="./mobile.css?v=20261130-2">
+<link rel="stylesheet" href="./mobile.css?v=20261203-2">
 <title>好好吃饭 设置</title>
 <script src="./support.js?v=20261125"></script>
-<script src="./journal.js?v=20261127-5"></script>
-<script src="./app-icons.js?v=20261127-1"></script>
+<script src="./journal.js?v=20261203-2"></script>
+<script src="./interactions.js?v=20261125"></script>
+<script src="./app-icons.js?v=20261202-1"></script>
 </head>
 <body style="margin:0">
 <x-dc>
 <main class="screen screen--flow settings-screen">
   <header class="app-toolbar">
-    <a class="app-icon-button" href="{{backHref}}" aria-label="返回">‹</a>
+    <a class="app-icon-button" href="{{backHref}}" aria-label="返回"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></a>
     <h1 class="page-title">设置</h1>
   </header>
   <section class="goal-card">
@@ -48,6 +49,25 @@
       </sc-for>
     </div>
   </section>
+  <section class="goal-card settings-backup" aria-labelledby="backup-heading">
+    <div class="settings-backup-head">
+      <h2 id="backup-heading">本机数据与备份</h2>
+      <span class="settings-backup-badge">仅存在本机</span>
+    </div>
+    <div class="settings-backup-stats">
+      <div><strong>{{backupStats.meals}}</strong><span>餐食记录</span></div>
+      <div><strong>{{backupStats.photos}}</strong><span>原图与贴纸</span></div>
+      <div><strong>{{backupStats.care}}</strong><span>体重与状态</span></div>
+    </div>
+    <p class="goal-note">所有记录、照片和经期数据都只保存在当前浏览器里，不上传服务器。换手机或把网页添加到手机桌面之前，可以先存一份备份文件。</p>
+    <div class="settings-backup-actions">
+      <button type="button" class="backup-btn backup-btn--primary" onClick="{{exportFull}}" aria-disabled="{{backupBusy}}">{{exportLabel}}</button>
+      <button type="button" class="backup-btn backup-btn--outline" onClick="{{pickRestore}}" aria-disabled="{{backupBusy}}">从备份文件恢复</button>
+      <button type="button" class="backup-btn-lite" onClick="{{exportLite}}" aria-disabled="{{backupBusy}}">仅导出文字记录（不含照片）</button>
+    </div>
+    <input id="backup-file" type="file" accept=".json,application/json" onChange="{{handleRestoreFile}}" hidden aria-label="选择备份文件">
+    <sc-if value="{{backupMessage}}"><p class="backup-status" data-tone="{{backupTone}}" role="status">{{backupMessage}}</p></sc-if>
+  </section>
   <p class="goal-note" role="status">{{status}}</p>
 </main>
 </x-dc>
@@ -57,7 +77,94 @@ class Component extends DCLogic {
     super(props);
     let auto = true;
     try { auto = localStorage.getItem("hhcf-record-mode") !== "manual"; } catch {}
-    this.state = { auto, focus: Journal.readDietFocus().id, status: "", period: Journal.periodEnabled(), prompts: Journal.readPrompts() };
+    this.state = {
+      auto, focus: Journal.readDietFocus().id, status: "", period: Journal.periodEnabled(), prompts: Journal.readPrompts(),
+      backupStats: { meals: 0, photos: 0, care: 0 }, backupBusy: false, backupMessage: "", backupTone: "ok"
+    };
+    this.refreshBackupStats();
+  }
+
+  async refreshBackupStats() {
+    const backupStats = await Journal.backupSummary();
+    this.setState({ backupStats });
+  }
+
+  async doExport(includePhotos) {
+    if (this.state.backupBusy) return;
+    this.setState({ backupBusy: true, backupMessage: "正在打包本机记录…", backupTone: "ok" });
+    try {
+      const payload = await Journal.exportBackup({ includePhotos });
+      const text = JSON.stringify(payload);
+      const blob = new Blob([text], { type: "application/json" });
+      const suffix = includePhotos ? "" : "-仅文字";
+      const fileName = "好好吃饭-备份-" + Journal.today + suffix + ".json";
+      const sizeText = blob.size >= 1048576 ? (blob.size / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(blob.size / 1024)) + " KB";
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = fileName;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+      this.setState({ backupBusy: false, backupMessage: "已导出 " + fileName + "（" + sizeText + "）", backupTone: "ok" });
+    } catch {
+      this.setState({ backupBusy: false, backupMessage: "导出失败，请重试或尝试仅导出文字记录。", backupTone: "error" });
+    }
+  }
+
+  async handleRestoreFile(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || this.state.backupBusy) return;
+    let parsed;
+    try {
+      parsed = Journal.parseBackup(await file.text());
+    } catch (error) {
+      this.setState({ backupMessage: error.message || "备份文件无法读取。", backupTone: "error" });
+      return;
+    }
+    const summary = "这份备份包含 " + parsed.mealCount + " 餐" + (parsed.photoCount ? "、" + parsed.photoCount + " 张照片与贴纸" : "") + (parsed.dateRange ? "（" + parsed.dateRange + "）" : "") + "。";
+    const mode = await JournalUI.openSheet({
+      title: "恢复本机记录",
+      description: summary,
+      className: "rb-sheet",
+      render(sheet, close) {
+        const wrap = document.createElement("div");
+        wrap.className = "backup-restore-choices";
+        const mergeBtn = document.createElement("button");
+        mergeBtn.type = "button";
+        mergeBtn.className = "app-sheet-confirm";
+        mergeBtn.textContent = "合并保留现有记录";
+        mergeBtn.onclick = () => close("merge");
+        const replaceBtn = document.createElement("button");
+        replaceBtn.type = "button";
+        replaceBtn.className = "backup-replace-btn";
+        replaceBtn.textContent = "完整替换本机数据";
+        replaceBtn.onclick = () => close("replace");
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "app-sheet-cancel";
+        cancelBtn.textContent = "取消";
+        cancelBtn.onclick = () => close("");
+        wrap.append(mergeBtn, replaceBtn, cancelBtn);
+        sheet.append(wrap);
+        return mergeBtn;
+      }
+    });
+    if (!mode) return;
+    this.setState({ backupBusy: true, backupMessage: "正在恢复记录…", backupTone: "ok" });
+    try {
+      await Journal.importBackup(parsed, { mode });
+      const backupStats = await Journal.backupSummary();
+      this.setState({
+        backupBusy: false, backupStats,
+        focus: Journal.readDietFocus().id,
+        period: Journal.periodEnabled(),
+        prompts: Journal.readPrompts(),
+        backupMessage: (mode === "replace" ? "已完整恢复备份：" : "已合并备份：") + parsed.mealCount + " 餐记录已就绪。",
+        backupTone: "ok"
+      });
+    } catch {
+      this.setState({ backupBusy: false, backupMessage: "恢复失败，请确认浏览器还有足够存储空间。", backupTone: "error" });
+    }
   }
 
   save(update, values) {
@@ -91,7 +198,16 @@ class Component extends DCLogic {
         ...item, icon: ["energy", "sugar", "fiber"][index], active: item.id === focus,
         detail: item.fields.length ? item.fields.map(key => Journal.focusNutrients[key]).join("、") : "热量、碳水、蛋白质和脂肪",
         choose: () => this.save(() => Journal.saveDietFocus(item.id), {focus: item.id})
-      }))
+      })),
+      backupStats: this.state.backupStats,
+      backupBusy: this.state.backupBusy,
+      backupMessage: this.state.backupMessage,
+      backupTone: this.state.backupTone,
+      exportLabel: this.state.backupBusy ? "正在处理…" : "导出备份文件（含照片与贴纸）",
+      exportFull: () => this.doExport(true),
+      exportLite: () => this.doExport(false),
+      pickRestore: () => document.getElementById("backup-file")?.click(),
+      handleRestoreFile: (event) => this.handleRestoreFile(event)
     };
   }
 }

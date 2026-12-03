@@ -7,14 +7,14 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261130-2">
-<link rel="stylesheet" href="./record.css?v=20261126-3">
+<link rel="stylesheet" href="./mobile.css?v=20261203-2">
+<link rel="stylesheet" href="./record.css?v=20261202-1">
 <title>好好吃饭 拍一餐</title>
 <script src="./support.js?v=20261125"></script>
-<script src="./journal.js?v=20261127-5"></script>
+<script src="./journal.js?v=20261203-2"></script>
 <script src="./interactions.js?v=20261125"></script>
 <script src="./nutrition-visual.js?v=20261127-1"></script>
-<script src="./app-icons.js?v=20261127-1"></script>
+<script src="./app-icons.js?v=20261202-1"></script>
 <script src="./food-stickers.js?v=20261127-1"></script>
 </head>
 <body>
@@ -39,9 +39,12 @@ a{color:#6F6A78;text-decoration:none}a:hover{color:#2A2633}
   <sc-if value="{{showForm}}">
   <div class="record-meta">
     <button type="button" class="record-date" aria-label="记录日期" aria-haspopup="dialog" onClick="{{pickDate}}">{{dateLabel}}</button>
-    <sc-if value="{{showEditor}}"><button type="button" class="record-kind" aria-label="餐别" aria-haspopup="dialog" onClick="{{pickMeal}}">{{mealLabel}}
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-    </button></sc-if>
+    <sc-if value="{{showEditor}}"><div class="record-meta-right">
+      <button type="button" class="record-kind" aria-label="餐别" aria-haspopup="dialog" onClick="{{pickMeal}}">{{mealLabel}}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <label class="record-time-chip"><input type="time" class="record-time-input" value="{{timeValue}}" onInput="{{setTime}}" aria-label="用餐时间"></label>
+    </div></sc-if>
     <sc-if value="{{showEntry}}"><span class="record-entry-mode-label">{{modeLabel}}</span></sc-if>
   </div>
 
@@ -163,6 +166,14 @@ a{color:#6F6A78;text-decoration:none}a:hover{color:#2A2633}
       </sc-for>
     </div>
   </details>
+  <section class="record-feelings" aria-label="吃完感觉">
+    <div class="record-feelings-head"><span>这顿吃得怎么样</span><small>选填</small></div>
+    <div class="record-feelings-chips" role="group" aria-label="吃完感觉">
+      <sc-for list="{{feelingOptions}}" as="fl">
+        <button type="button" class="record-feeling-chip" data-tone="{{fl.tone}}" aria-pressed="{{fl.on}}" onClick="{{fl.toggle}}">{{fl.label}}</button>
+      </sc-for>
+    </div>
+  </section>
   <sc-if value="{{editing}}"><button class="record-delete" type="button" onClick="{{deleteMeal}}" aria-disabled="{{busy}}"><hh-icon name="trash" size="18"></hh-icon>删除这餐</button></sc-if>
 
   <div class="record-actions">
@@ -198,6 +209,24 @@ function makePhoto(source, width, height) {
   }, "image/jpeg", 0.92));
 }
 
+function defaultMinutesFor(date, kind) {
+  const nominal = Journal.nominalMeal?.[kind] ?? 720;
+  if (date === Journal.today) {
+    const now = Journal.nowMinutes();
+    if (Math.abs(now - nominal) <= 180) return now;
+  }
+  return nominal;
+}
+const padClock = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+const parseClock = (v) => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || ""));
+  if (!m) return null;
+  const h = Number(m[1]), min = Number(m[2]);
+  return h >= 0 && h < 24 && min >= 0 && min < 60 ? h * 60 + min : null;
+};
+const stripDishQty = (s) => String(s || "").replace(/(?:[（(]?(?:\d+(?:\.\d+)?|[一二两三四五六七八九十]+)\s*(?:克|碗|个|只|盒|份|杯|盘|瓶|片|块|颗|根)[）)]?)$/u, "")
+  .replace(/^[一二两三四五六七八九十]+(?:碗|个|只|盒|份|杯|盘|瓶|片|块|颗|根)/u, "").trim() || String(s || "");
+
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -205,10 +234,19 @@ class Component extends DCLogic {
     const editId = Journal.params.get("edit");
     this.original = editId ? Journal.getMeal(editId) : null;
     this.missingRecord = Boolean(editId && !this.original);
+    const copyId = !this.original ? Journal.params.get("copyFrom") : null;
+    const copied = copyId ? Journal.getMeal(copyId) : null;
+    const dishTarget = (Journal.params.get("dish") ?? "").trim();
+    const copiedAllFoods = FoodStickers.normalize(copied?.foods);
+    const copiedMatched = dishTarget ? copiedAllFoods.filter(f => stripDishQty(f.name) === stripDishQty(dishTarget)) : [];
+    const clonedFoods = copied ? (copiedMatched.length ? copiedMatched : copiedAllFoods) : [];
+    const wholeCopy = Boolean(copied && (!copiedAllFoods.length || clonedFoods.length === copiedAllFoods.length));
+    const seedMeal = this.original ?? (wholeCopy ? copied : null);
     this.dietFocus = Journal.readDietFocus();
-    const originalFoods = FoodStickers.normalize(this.original?.foods);
+    const originalFoods = this.original ? FoodStickers.normalize(this.original.foods) : clonedFoods;
     this.focusKeys = Object.keys(Journal.focusNutrients).filter((key) =>
-      this.dietFocus.fields.includes(key) || Journal.mealFocusNutrient(this.original, key) !== null);
+      this.dietFocus.fields.includes(key) || Journal.mealFocusNutrient(seedMeal, key) !== null ||
+      originalFoods.some(food => Number.isFinite(food.nutrients?.[key])));
     this.servingNutrientKeys = Object.keys(FoodStickers.nutrientLabels).filter((key) =>
       !Object.hasOwn(Journal.focusNutrients, key) || this.focusKeys.includes(key) ||
       originalFoods.some(food => Number.isFinite(food.nutrients?.[key])));
@@ -226,30 +264,46 @@ class Component extends DCLogic {
     this.saving = false;
     let autoRecognize = true;
     try { autoRecognize = localStorage.getItem("hhcf-record-mode") !== "manual"; } catch {}
-    const [carb, pro, fat] = Journal.mealMacros(this.original).map((value) => value ?? "");
-    const name = this.original?.name ?? (Journal.params.get("name") ?? "").slice(0, 60);
+    const [carb, pro, fat] = Journal.mealMacros(seedMeal).map((value) => value ?? "");
+    const name = this.original?.name ?? (Journal.params.get("name") ?? (wholeCopy ? copied.name : "") ?? "").slice(0, 60);
     const presetKind = Journal.params.get("kind");
-    this.draftFields = ["name", "date", "meal", "foods", "syncName", "portion", "calories", "carb", "pro", "fat", ...this.focusKeys];
+    const initialMeal = this.original?.kind ?? (Object.hasOwn(Journal.kinds, presetKind) ? presetKind : (copied?.kind && Object.hasOwn(Journal.kinds, copied.kind) ? copied.kind : "dinner"));
+    const initialTime = this.original ? padClock(Journal.mealMinutes(this.original)) : padClock(defaultMinutesFor(this.date, initialMeal));
+    this.draftFields = ["name", "date", "meal", "time", "timeTouched", "feelings", "foods", "syncName", "portion", "calories", "carb", "pro", "fat", ...this.focusKeys];
     this.state = {
       foods: originalFoods.map(f => ({ ...f, kcal: f.kcal ?? "" })),
       autoRecognize,
-      meal: this.original?.kind ?? (Object.hasOwn(Journal.kinds, presetKind) ? presetKind : "dinner"),
+      meal: initialMeal,
+      time: initialTime,
+      timeTouched: Boolean(this.original && Number.isInteger(this.original.at)),
+      feelings: this.original ? Journal.feelingsFor(this.original.id) : [],
       carb, pro, fat, date: this.date,
-      name, syncName: !this.original || !name.trim(), started: Boolean(this.original || name.trim()),
-      photo: null, photoTools: false, busy: false, error: "",
-      camera: "closed", cameraError: "", recognizing: false, recognitionNote: "",
-      portion: this.original?.portion ?? "",
-      calories: this.original?.kcal ?? "",
-      ...Object.fromEntries(this.focusKeys.map((key) => [key, Journal.mealFocusNutrient(this.original, key) ?? ""]))
+      name, syncName: !this.original || !name.trim(), started: Boolean(this.original || copied || name.trim()),
+      photo: !this.original && copied?.photo ? copied.photo : null, photoTools: false, busy: false, error: "",
+      camera: "closed", cameraError: "", recognizing: false,
+      recognitionNote: copied ? (copied.photoKey || copied.photo ? "已带入上次的贴纸和营养，可直接保存或换新照片。" : "已带入上次的营养记录，可直接保存或补一张照片。") : "",
+      portion: seedMeal?.portion ?? "",
+      calories: seedMeal?.kcal ?? "",
+      ...Object.fromEntries(this.focusKeys.map((key) => [key, Journal.mealFocusNutrient(seedMeal, key) ?? ""]))
 
     };
-    const initial = this.formSignature();
+    this.initialSig = this.formSignature();
+    if (!this.original && copied?.photoKey && !this.draftId) {
+      Journal.readPhotoBytes(copied.photoKey).then((bytes) => {
+        if (!bytes || this.photoRequest || this.saving) return;
+        const clean = this.formSignature() === this.initialSig;
+        this.draftBytes = bytes;
+        this.photoURL = URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" }));
+        super.setState({ photo: this.photoURL });
+        if (clean) this.initialSig = this.formSignature();
+      });
+    }
     if (!this.state.started && !this.draftId && !this.missingRecord) {
       requestAnimationFrame(() => {
         if (!this.state.started && !this.state.busy && !this.libraryOpened && !this.modeSheetOpen) this.openCamera();
       });
     }
-    JournalUI.guardNavigation(() => !this.saving && (this.formSignature() !== initial || this.state.busy),
+    JournalUI.guardNavigation(() => !this.saving && (this.formSignature() !== this.initialSig || this.state.busy),
       () => {
         this.photoRequest++;
         this.cancelRecognition();
@@ -257,7 +311,7 @@ class Component extends DCLogic {
         return this.discardDraft();
       });
     if (this.draftId && !this.missingRecord) {
-      this.restoreDraft(initial).finally(() => {
+      this.restoreDraft(this.initialSig).finally(() => {
         if (!this.state.started && !this.state.busy && !this.libraryOpened && !this.modeSheetOpen) this.openCamera();
       });
     }
@@ -334,7 +388,7 @@ class Component extends DCLogic {
 
   formSignature() {
     const s = this.state;
-    return JSON.stringify([s.name.trim(), s.syncName, s.date, s.meal, s.carb, s.pro, s.fat, s.portion, s.calories, this.focusKeys.map((key) => s[key]), s.photo, s.foods]);
+    return JSON.stringify([s.name.trim(), s.syncName, s.date, s.meal, s.timeTouched ? s.time : "", s.feelings, s.carb, s.pro, s.fat, s.portion, s.calories, this.focusKeys.map((key) => s[key]), s.photo, s.foods]);
   }
 
   dishTotal(key, foods = this.state.foods) {
@@ -641,8 +695,14 @@ class Component extends DCLogic {
     }
     this.saving = true;
     this.setState({ error: "" });
+    const parsedAt = parseClock(this.state.time);
+    const nominal = Journal.nominalMeal?.[meal] ?? 720;
+    const keepExplicitTime = this.state.timeTouched || date !== Journal.today || Math.abs(Journal.nowMinutes() - nominal) > 180;
+    const savedAt = keepExplicitTime && parsedAt !== null ? parsedAt : (this.original && Number.isInteger(this.original.at) ? this.original.at : undefined);
+    let savedId;
     try {
-      await Journal.saveMeal(date, { name, kind: meal,
+      savedId = await Journal.saveMeal(date, { name, kind: meal,
+        ...(savedAt !== undefined ? { at: savedAt } : {}),
         foods: FoodStickers.normalize(this.state.foods.map((f, index) => ({
           ...f, name: f.name.trim(), kcal: f.kcal === "" ? null : Number(f.kcal),
           nutrients: f.nutrients ? foodAmounts[index] : undefined
@@ -651,6 +711,7 @@ class Component extends DCLogic {
         focusNutrients: Object.fromEntries(this.focusKeys.map((key) => [key, this.mealAmount(key) === "" ? null : Number(this.mealAmount(key))])),
         portion: this.state.portion === "" ? null : Number(this.state.portion),
         kcal: this.mealAmount("calories") === "" ? null : Number(this.mealAmount("calories")) }, this.original, photo);
+      if (this.original || this.state.feelings.length) Journal.saveFeelings(savedId, this.state.feelings);
     } catch (error) {
       this.saving = false;
       this.setState({
@@ -730,15 +791,25 @@ class Component extends DCLogic {
         remove: () => this.changeFoods(s.foods.filter((_, i) => i !== index), true)
       })),
       mealLabel: Journal.kinds[s.meal],
+      timeValue: s.time,
+      setTime: (event) => this.setState({ time: event.target.value, timeTouched: true, error: "" }),
+      feelingOptions: Journal.mealFeelings.map((item) => ({
+        ...item,
+        on: String(s.feelings.includes(item.id)),
+        toggle: () => {
+          const next = s.feelings.includes(item.id) ? s.feelings.filter((id) => id !== item.id) : [...s.feelings, item.id];
+          this.setState({ feelings: next });
+        }
+      })),
       pickMeal: async () => {
         const meal = await JournalUI.chooseOption("餐别", Journal.kinds, this.state.meal);
-        if (meal) this.setState({ meal, error: "" });
+        if (meal) this.setState({ meal, ...(!this.state.timeTouched && !this.original ? { time: padClock(defaultMinutesFor(this.state.date, meal)) } : {}), error: "" });
       },
       showEntry, showEditor,
       showCapture: showEntry || cameraOpen,
       cameraReplacement: s.started && cameraOpen,
       mealOptions: Object.entries(Journal.kinds).map(([kind, label]) => ({
-        label, active: s.meal === kind, pick: () => this.setState({ meal: kind, error: "" })
+        label, active: s.meal === kind, pick: () => this.setState({ meal: kind, ...(!this.state.timeTouched && !this.original ? { time: padClock(defaultMinutesFor(this.state.date, kind)) } : {}), error: "" })
       })),
       modePolicy: s.autoRecognize ? "拍照或选图后将发送给 OpenAI 估算营养。" : "手动记录，照片仅保存在此设备。",
       showMode: async () => {
@@ -785,14 +856,14 @@ class Component extends DCLogic {
       dateLabel: Number(s.date.slice(0, 4)) + "年" + Journal.shortDate(s.date),
       pickDate: async () => {
         const date = await JournalUI.chooseDate(this.state.date);
-        if (date) this.setState({ date, error: "" });
+        if (date) this.setState({ date, ...(!this.state.timeTouched && !this.original ? { time: padClock(defaultMinutesFor(date, this.state.meal)) } : {}), error: "" });
       },
       closeHref: this.returnToDay
         ? Journal.link("Day", this.date, { from: this.via })
         : Journal.link(this.returnPage, this.date),
       recognizeLabel: s.autoRecognize ? "重新识别照片" : "识别食物与营养",
       recognizing: s.recognizing,
-      showRecognition: Boolean(photo) || s.recognizing,
+      showRecognition: Boolean(photo || s.recognizing || s.recognitionNote),
       nutritionStatus: s.recognitionNote,
       canRecognize: Boolean(photo) && !s.recognizing && !s.busy && !cameraOpen,
       recognize: () => this.recognize(),

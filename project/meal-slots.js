@@ -18,8 +18,8 @@
       this.innerHTML = `<ul class="meal-slots">${meals.map((kind) => {
         const label = Journal.kinds[kind];
         const contents = `
-          <span class="meal-slot-plate" aria-hidden="true"><span class="meal-slot-mark"></span>
-            ${canRecord ? '<span class="meal-slot-plus">+</span>' : ""}
+          <span class="meal-slot-plate" aria-hidden="true"><hh-icon name="${kind}" size="24"></hh-icon>
+            ${canRecord ? '<span class="meal-slot-plus"><hh-icon name="plus" size="11"></hh-icon></span>' : ""}
           </span><span>${label}</span>`;
         const slot = canRecord
           ? `<button type="button" class="meal-slot" data-meal="${kind}" aria-label="记${label}">${contents}</button>`

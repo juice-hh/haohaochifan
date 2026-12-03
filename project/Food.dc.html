@@ -7,17 +7,18 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261130-2">
-<link rel="stylesheet" href="./album.css?v=20261127-6">
+<link rel="stylesheet" href="./mobile.css?v=20261203-2">
+<link rel="stylesheet" href="./album.css?v=20261203-2">
 <title>好好吃饭 一种食物</title>
 <script src="./support.js?v=20261125"></script>
-<script src="./journal.js?v=20261127-5"></script>
+<script src="./journal.js?v=20261203-2"></script>
 <script src="./interactions.js?v=20261125"></script>
-<script src="./app-icons.js?v=20261127-1"></script>
+<script src="./app-icons.js?v=20261202-1"></script>
 <script src="./nutrition-visual.js?v=20261127-1"></script>
 <script src="./food-stickers.js?v=20261127-1"></script>
-<script src="./navigation.js?v=20261127-3"></script>
-<script src="./insights.js?v=20261127-6"></script>
+<script src="./navigation.js?v=20261203-2"></script>
+<script src="./record-sheets.js?v=20261203-2"></script>
+<script src="./insights.js?v=20261203-2"></script>
 </head>
 <body style="margin:0">
 <x-dc>
@@ -120,6 +121,7 @@ class Component extends DCLogic {
         href: Journal.link("Day", t.date, { from: "album" }) };
     });
     const latest = entry.times.at(-1);
+    const best = [...entry.times].reverse().find((t) => t.food.hasSticker) ?? latest;
     const againKind = entry.usualKind || latest.kind || "";
     return {
       ...base, missing: false,
@@ -130,7 +132,8 @@ class Component extends DCLogic {
         headline: usual ? "常在" + usual + "吃" : "记过 " + entry.count + " 次",
         facts, after, noFeelings: !after, tip, times, swipe: times.length > 3
       },
-      againHref: Journal.link("Record", Journal.today, { returnTo: fromLove ? "Love" : "Album", name: latest.meal.name || name, ...(againKind ? { kind: againKind } : {}) })
+      againHref: Journal.link("Record", Journal.today, { returnTo: fromLove ? "Love" : "Album", copyFrom: best.meal.id, dish: name,
+        name, ...(againKind ? { kind: againKind } : {}) })
     };
   }
 }

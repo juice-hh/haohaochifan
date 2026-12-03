@@ -7,18 +7,18 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261130-2">
-<link rel="stylesheet" href="./day.css?v=20261127-10">
+<link rel="stylesheet" href="./mobile.css?v=20261203-2">
+<link rel="stylesheet" href="./day.css?v=20261201-1">
 <title>好好吃饭 一天一页</title>
 <script src="./support.js?v=20261125"></script>
-<script src="./journal.js?v=20261127-5"></script>
-<script src="./meal-slots.js?v=20261125"></script>
+<script src="./journal.js?v=20261203-2"></script>
+<script src="./meal-slots.js?v=20261201-1"></script>
 <script src="./interactions.js?v=20261125"></script>
-<script src="./navigation.js?v=20261127-3"></script>
-<script src="./app-icons.js?v=20261127-1"></script>
+<script src="./navigation.js?v=20261203-2"></script>
+<script src="./app-icons.js?v=20261202-1"></script>
 <script src="./nutrition-visual.js?v=20261127-1"></script>
 <script src="./food-stickers.js?v=20261127-1"></script>
-<script src="./record-sheets.js?v=20261127-5"></script>
+<script src="./record-sheets.js?v=20261203-2"></script>
 </head>
 <body>
 <x-dc>
@@ -71,10 +71,10 @@
     </div>
     <sc-if value="{{hasNutrition}}">
       <div class="day-macro-line">
-        <sc-if value="{{hasMacros}}"><sc-for list="{{macros}}" as="macro"><span data-macro="{{macro.icon}}"><i aria-hidden="true"></i><span class="visually-hidden">{{macro.label}}</span>{{macro.short}}</span></sc-for></sc-if>
+        <sc-if value="{{hasMacros}}"><sc-for list="{{macros}}" as="macro"><span data-macro="{{macro.icon}}"><hh-icon name="{{macro.icon}}" size="15"></hh-icon><span class="visually-hidden">{{macro.label}}</span>{{macro.short}}</span></sc-for></sc-if>
         <sc-if value="{{focusChip}}">
           <span class="day-focus-nutrients" aria-label="饮食关注指标小计">
-            <span class="day-focus-nutrient" data-key="{{focusChip.key}}"><span class="focus-cubes" aria-hidden="true"><sc-for list="{{focusChip.cubes}}" as="c"><i data-on="{{c}}"></i></sc-for></span><span>{{focusChip.label}}</span><strong>{{focusChip.amount}}</strong></span>
+            <span class="day-focus-nutrient" data-key="{{focusChip.key}}"><hh-icon name="{{focusChip.key}}" size="14"></hh-icon><span class="focus-cubes" aria-hidden="true"><sc-for list="{{focusChip.cubes}}" as="c"><i data-on="{{c}}"></i></sc-for></span><span>{{focusChip.label}}</span><strong>{{focusChip.amount}}</strong></span>
           </span>
         </sc-if>
       </div>
@@ -98,7 +98,7 @@
               <sc-if value="{{ev.meal}}">
                 <section class="day-meal-section">
                   <article class="day-meal-card">
-                    <a class="tl-meal-head" href="{{ev.meal.editHref}}" aria-hidden="true" tabindex="-1"><h2>{{ev.meal.kindLabel}}</h2><span>{{ev.meal.kcalText}}</span></a>
+                    <a class="tl-meal-head" href="{{ev.meal.editHref}}" aria-hidden="true" tabindex="-1"><h2><hh-icon name="{{ev.meal.kindIcon}}" size="16"></hh-icon>{{ev.meal.kindLabel}}</h2><span>{{ev.meal.kcalText}}</span></a>
                     <div class="tl-plate-row">
                       <sc-if value="{{ev.meal.hasStickers}}">
                         <div class="tl-plate">
@@ -118,17 +118,17 @@
                       </div>
                     </div>
                     <sc-if value="{{ev.meal.editLinks}}">
-                      <div class="tl-meal-records visually-hidden"><sc-for list="{{ev.meal.editLinks}}" as="e"><span class="tl-meal-record">{{e.label}}<a href="{{e.href}}" aria-label="编辑这餐">编辑这餐</a></span></sc-for></div>
+                      <div class="tl-meal-records"><sc-for list="{{ev.meal.editLinks}}" as="e"><span class="tl-meal-record"><a href="{{e.href}}" aria-label="编辑这餐" title="编辑{{e.label}}">{{e.label}}<hh-icon name="edit" size="13"></hh-icon></a><button type="button" onClick="{{e.remove}}" aria-label="{{e.deleteLabel}}" title="删除"><hh-icon name="trash" size="13"></hh-icon></button></span></sc-for></div>
                     </sc-if>
                     <sc-if value="{{ev.meal.single}}">
-                      <a class="tl-meal-tools visually-hidden" href="{{ev.meal.editHref}}" aria-label="编辑这餐">编辑这餐</a>
+                      <div class="tl-meal-tools"><a class="app-icon-button" href="{{ev.meal.editHref}}" aria-label="编辑这餐" title="编辑这餐"><hh-icon name="edit" size="14"></hh-icon></a><button type="button" class="app-icon-button" onClick="{{ev.meal.remove}}" aria-label="{{ev.meal.deleteLabel}}" title="删除"><hh-icon name="trash" size="14"></hh-icon></button></div>
                     </sc-if>
                   </article>
                 </section>
               </sc-if>
               <sc-if value="{{ev.link}}"><a class="tl-line tl-link" href="{{ev.link.href}}">{{ev.link.text}} <strong>{{ev.link.strong}}</strong><sc-if value="{{ev.link.note}}"><em data-tone="rose">{{ev.link.note}}</em></sc-if><hh-icon name="right" size="14"></hh-icon></a></sc-if>
-              <sc-if value="{{ev.line.remove}}"><button type="button" class="tl-line tl-line-button" onClick="{{ev.line.remove}}" aria-label="{{ev.line.removeLabel}}">{{ev.line.text}} <strong>{{ev.line.strong}}</strong><span class="tl-tag" data-type="{{ev.line.tagType}}">{{ev.line.tag}}</span></button></sc-if>
-              <sc-if value="{{ev.line.open}}"><button type="button" class="tl-line tl-line-button" onClick="{{ev.line.open}}">{{ev.line.text}} <strong>{{ev.line.strong}}</strong><em>{{ev.line.note}}</em></button></sc-if>
+              <sc-if value="{{ev.line.remove}}"><button type="button" class="tl-line tl-line-button" onClick="{{ev.line.remove}}" aria-label="{{ev.line.removeLabel}}">{{ev.line.text}} <strong>{{ev.line.strong}}</strong><span class="tl-tag" data-type="{{ev.line.tagType}}">{{ev.line.tag}}</span><span class="tl-line-action" aria-hidden="true"><hh-icon name="close" size="13"></hh-icon></span></button></sc-if>
+              <sc-if value="{{ev.line.open}}"><button type="button" class="tl-line tl-line-button" onClick="{{ev.line.open}}">{{ev.line.text}} <strong>{{ev.line.strong}}</strong><em>{{ev.line.note}}<hh-icon name="edit" size="12"></hh-icon></em></button></sc-if>
               <sc-if value="{{ev.plainLine}}"><p class="tl-line">{{ev.line.text}} <strong>{{ev.line.strong}}</strong><sc-if value="{{ev.line.tag}}"><span class="tl-tag" data-type="{{ev.line.tagType}}">{{ev.line.tag}}</span></sc-if><sc-if value="{{ev.line.note}}"><em data-tone="{{ev.line.noteTone}}">{{ev.line.note}}</em></sc-if></p></sc-if>
               <sc-if value="{{ev.walk}}">
                 <div class="tl-walk"><span><strong>吃完走 15 分钟？</strong><small>下午会更清爽</small></span><button type="button" class="tl-walk-skip" onClick="{{ev.walk.skip}}">跳过</button><button type="button" class="tl-walk-go" onClick="{{ev.walk.go}}">走了</button></div>
@@ -156,6 +156,7 @@ class Component extends DCLogic {
     this.date = Journal.selected();
     this.from = Journal.params.get("from") === "album" ? "album" : "week";
     this.undoToken = Journal.params.get("undo");
+    window.addEventListener("journalchange", () => this.setState({}));
   }
 
   restoreMeal() {
@@ -172,7 +173,9 @@ class Component extends DCLogic {
 
   async openSheet(kind, value) {
     const done = await (kind === "exercise" ? RecordSheets.exercise(this.date)
-      : kind === "feelings" ? RecordSheets.feelings(value) : RecordSheets.note(this.date));
+      : kind === "feelings" ? RecordSheets.feelings(value)
+      : kind === "customState" ? RecordSheets.customState(this.date)
+      : RecordSheets.note(this.date));
     if (done) this.setState({});
   }
 
@@ -234,7 +237,7 @@ class Component extends DCLogic {
       }
       if (unfelt.length) feelTags.push({ tone: "add", text: "+ 感受", open: () => this.openSheet("feelings", feelTarget) });
       events.push({ at, type: "meal", icon: good ? "light" : warn ? "sleepy" : Object.hasOwn(Journal.kinds, kindKey) ? kindKey : "lunch", tone: good ? "green" : warn ? "violet" : "plain",
-        meal: { ...first, kindLabel: first.kind, kindKey, id: last.meal.id,
+        meal: { ...first, kindLabel: first.kind, kindKey, kindIcon: Object.hasOwn(Journal.kinds, kindKey) ? kindKey : "lunch", id: last.meal.id,
           name: items.map(({ group }) => group.name).join("、"),
           editHref: last.group.editHref, deleteLabel: "删除" + last.group.name, remove: last.group.remove,
           kcalText: kcalKnown ? Math.round(kcal) + " kcal" : "",
@@ -372,13 +375,18 @@ class Component extends DCLogic {
       : status === "saved" ? "已记下这一餐" : status === "updated" ? "已保存修改" : status === "restored" ? "已恢复这餐" : "";
     const canRecord = date <= Journal.today;
     const stateId = Journal.stateOn(date);
-    const stateInfo = Journal.states.find((item) => item.id === stateId);
+    const customState = Journal.customStateOn(date);
+    const stateMeta = Journal.dayStateMeta(date);
     const stateRow = canRecord ? {
-      current: stateId ?? "none", icon: stateId ?? "light",
-      title: stateInfo ? stateInfo.label : date === Journal.today ? "今天感觉怎么样" : "这天感觉怎么样",
-      note: stateInfo ? (date === Journal.today ? "今天的感觉，点一下可改" : "这天的感觉，点一下可改") : "点一下就好",
-      options: Journal.states.map((item) => ({ ...item, on: String(item.id === stateId),
-        pick: () => this.act(() => Journal.saveState(date, item.id === stateId ? null : item.id)) }))
+      current: stateMeta ? stateMeta.tone : "none", icon: stateMeta ? stateMeta.icon : "light",
+      title: stateMeta ? stateMeta.label : date === Journal.today ? "今天感觉怎么样" : "这天感觉怎么样",
+      note: stateMeta ? (date === Journal.today ? "今天的感觉，点一下可改" : "这天的感觉，点一下可改") : "点一下就好",
+      options: [
+        ...Journal.states.map((item) => ({ ...item, on: String(item.id === stateId),
+          pick: () => this.act(() => Journal.saveState(date, item.id === stateId ? null : item.id)) })),
+        { id: customState ? customState.tone : "plus", label: customState ? customState.label : "自定义", on: String(Boolean(customState)),
+          pick: () => this.openSheet("customState") }
+      ]
     } : null;
     const move = Journal.movementSummary(date);
     const previous = entry.weight === null ? null : Journal.previousWeight(date)?.weight ?? null;

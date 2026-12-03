@@ -7,14 +7,14 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261130-2">
+<link rel="stylesheet" href="./mobile.css?v=20261203-2">
 <title>好好吃饭 我的目标</title>
 <script src="./support.js?v=20261125"></script>
-<script src="./journal.js?v=20261127-5"></script>
-<script src="./navigation.js?v=20261127-3"></script>
-<script src="./app-icons.js?v=20261127-1"></script>
+<script src="./journal.js?v=20261203-2"></script>
+<script src="./navigation.js?v=20261203-2"></script>
+<script src="./app-icons.js?v=20261202-1"></script>
 <script src="./interactions.js?v=20261125"></script>
-<script src="./record-sheets.js?v=20261127-5"></script>
+<script src="./record-sheets.js?v=20261203-2"></script>
 </head>
 <body>
 <x-dc>
@@ -75,13 +75,13 @@ a{color:#6F6A78;text-decoration:none}a:hover{color:#2A2633}
       </sc-for>
     </div>
     <ul class="goal-move-legend" aria-hidden="true">
-      <li data-type="aerobic">有氧 {{moveAerobic}}</li><li data-type="strength">力量 {{moveStrength}}</li><li data-type="stretch">舒展 {{moveStretch}}</li>
+      <li data-type="aerobic"><hh-icon name="walk" size="14"></hh-icon>有氧 {{moveAerobic}}</li><li data-type="strength"><hh-icon name="dumbbell" size="14"></hh-icon>力量 {{moveStrength}}</li><li data-type="stretch"><hh-icon name="stretch" size="14"></hh-icon>舒展 {{moveStretch}}</li>
     </ul>
     <button type="button" class="goal-move-add" onClick="{{addExercise}}"><hh-icon name="plus" size="16"></hh-icon>记一次运动</button>
   </section>
 
   <section class="goal-card goal-weight" aria-labelledby="goal-weight-heading">
-    <div class="goal-row"><h2 id="goal-weight-heading">体重</h2><a class="goal-link" href="{{weighHref}}">称一下 ›</a></div>
+    <div class="goal-row"><h2 id="goal-weight-heading" class="goal-icon-heading"><hh-icon name="weight" size="18"></hh-icon>体重</h2><a class="goal-link" href="{{weighHref}}">称一下 <hh-icon name="right" size="13"></hh-icon></a></div>
     <sc-if value="{{hasWeight}}">
       <div class="goal-weight-body">
         <p class="goal-weight-now"><strong>{{currentWeight}}</strong><small>kg</small></p>
@@ -96,8 +96,8 @@ a{color:#6F6A78;text-decoration:none}a:hover{color:#2A2633}
   </section>
 
   <a class="goal-card goal-focus" href="{{settingsHref}}">
-    <span class="goal-focus-text"><small>饮食关注</small><strong>{{focusLabel}}</strong></span>
-    <span class="goal-link">调整 ›</span>
+    <span class="goal-focus-main"><span class="goal-focus-icon" aria-hidden="true"><hh-icon name="{{focusIcon}}" size="20"></hh-icon></span><span class="goal-focus-text"><small>饮食关注</small><strong>{{focusLabel}}</strong></span></span>
+    <span class="goal-link">调整 <hh-icon name="right" size="13"></hh-icon></span>
   </a>
 
   <details class="goal-card goal-edit">
@@ -144,6 +144,7 @@ class Component extends DCLogic {
       habits: Journal.readHabits(),
       tick: 0
     };
+    window.addEventListener("journalchange", () => this.setState({ tick: this.state.tick + 1 }));
     JournalUI.guardNavigation(() =>
       this.state.habit.trim() !== this.goal.habit ||
       (this.state.target.trim() ? Journal.parseWeight(this.state.target) !== this.goal.weight || this.goal.weight === null : this.goal.weight !== null) ||
@@ -293,6 +294,7 @@ class Component extends DCLogic {
       currentWeight: this.latest ? Journal.formatWeight(this.latest.weight) : "",
       weightDate: this.latest ? Journal.shortDate(this.latest.date) + "记录" : "",
       focusLabel: focus.label,
+      focusIcon: focus.id === "sugar" ? "sugar" : focus.id === "antiInflammatory" ? "fiber" : "energy",
       settingsHref: Journal.link("Settings", Journal.selected(), {returnTo: "Goal"}),
       editSummary: editParts.join(" · ") || "还没设",
       nextField: (event) => { if (event.key === "Enter" && !event.isComposing && event.keyCode !== 229) { event.preventDefault(); document.getElementById("movement-target").focus(); } },

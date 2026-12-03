@@ -7,17 +7,18 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261130-2">
-<link rel="stylesheet" href="./album.css?v=20261127-6">
+<link rel="stylesheet" href="./mobile.css?v=20261203-2">
+<link rel="stylesheet" href="./album.css?v=20261203-3">
 <title>好好吃饭 饭相册</title>
 <script src="./support.js?v=20261125"></script>
-<script src="./journal.js?v=20261127-5"></script>
+<script src="./journal.js?v=20261203-2"></script>
 <script src="./interactions.js?v=20261125"></script>
-<script src="./app-icons.js?v=20261127-1"></script>
+<script src="./app-icons.js?v=20261202-1"></script>
 <script src="./nutrition-visual.js?v=20261127-1"></script>
 <script src="./food-stickers.js?v=20261127-1"></script>
-<script src="./navigation.js?v=20261127-3"></script>
-<script src="./insights.js?v=20261127-6"></script>
+<script src="./navigation.js?v=20261203-2"></script>
+<script src="./record-sheets.js?v=20261203-2"></script>
+<script src="./insights.js?v=20261203-2"></script>
 </head>
 <body>
 <x-dc>
@@ -31,7 +32,10 @@ a{color:#2A2633;text-decoration:none}
   <header class="page-header album-head">
     <h1 class="page-title">饭相册</h1>
     <p class="album-count">{{headCount}}</p>
-    <a class="app-icon-button settings-link album-plan-link" href="{{planHref}}" aria-label="{{planLabel}}"><span class="settings-dot" aria-hidden="true"></span></a>
+    <a class="app-icon-button album-plan-link" href="{{planHref}}" data-active="{{planning}}" aria-label="{{planLabel}}">
+      <img class="plan-link-idle" src="./icons/week-plan-clipboard.png" width="26" height="26" alt="" draggable="false">
+      <img class="plan-link-active" src="./icons/week-plan-clipboard-active.png" width="26" height="26" alt="" draggable="false">
+    </a>
   </header>
 
   <div class="album-tabs" role="group" aria-label="饭相册视图">
@@ -39,16 +43,12 @@ a{color:#2A2633;text-decoration:none}
   </div>
 
   <sc-if value="{{isCal}}">
-    <section class="album-month">
+    <section class="album-month album-month--open">
       <div class="album-month-head">
         <button type="button" class="album-arrow" aria-label="上个月" onClick="{{previousMonth}}"><hh-icon name="left" size="18"></hh-icon></button>
         <strong>{{monthLabel}}</strong>
         <button type="button" class="album-arrow" aria-label="下个月" onClick="{{nextMonth}}"><hh-icon name="right" size="18"></hh-icon></button>
       </div>
-      <sc-if value="{{stateBar}}">
-        <div class="album-state-bar" aria-hidden="true"><sc-for list="{{stateBar.parts}}" as="b"><i style="{{b.style}}"></i></sc-for></div>
-        <p class="album-state-legend"><sc-for list="{{stateBar.legend}}" as="l"><span><em style="{{l.style}}"></em>{{l.label}}</span></sc-for></p>
-      </sc-if>
       <sc-if value="{{planning}}">
         <div class="calendar-plan-toolbar"><span>点日期贴上，再点一次取消</span><button type="button" class="plan-action" data-active="true" onClick="{{switchPlanning}}">完成</button></div>
         <div class="plan-picker" role="group" aria-label="计划贴纸">
@@ -61,40 +61,144 @@ a{color:#2A2633;text-decoration:none}
           <div class="calendar-cell album-day" data-selected="{{c.selected}}" data-state="{{c.state}}" data-empty="{{c.empty}}" data-today="{{c.today}}">
             <sc-if value="{{c.date}}">
               <span class="album-day-face" aria-hidden="true">
+                <b>{{c.day}}</b>
+                <sc-if value="{{c.stateDot}}"><i class="album-day-dot" data-state="{{c.state}}"></i></sc-if>
                 <sc-for list="{{c.stickers}}" as="t"><span class="album-day-sticker" style="{{t.style}}"><food-sticker photo="{{t.photo}}" cutout="{{t.cutout}}" name="{{t.name}}"></food-sticker></span></sc-for>
                 <sc-if value="{{c.photo}}"><img class="album-day-photo" src="{{c.photo}}" alt="" draggable="false"></sc-if>
-                <sc-if value="{{c.period}}"><i class="album-day-period"></i></sc-if>
+                <sc-if value="{{c.period}}"><i class="album-day-period"><hh-icon name="period" size="10"></hh-icon></i></sc-if>
                 <sc-if value="{{c.refined}}"><i class="album-day-refined"><hh-icon name="grain" size="10"></hh-icon></i></sc-if>
-                <b>{{c.day}}</b>
                 <sc-if value="{{showCalendarPlans}}"><span class="plan-markers"><sc-for list="{{c.plans}}" as="p"><span class="plan-icon" data-plan="{{p.id}}"></span></sc-for></span></sc-if>
               </span>
               <sc-if value="{{planning}}"><button type="button" class="calendar-cell-target" aria-label="{{c.planAria}}" aria-pressed="{{c.marked}}" onClick="{{c.toggle}}"></button></sc-if>
-              <sc-if value="{{c.href}}"><a class="calendar-cell-target" href="{{c.href}}" aria-label="{{c.aria}}"></a></sc-if>
+              <sc-if value="{{c.canPick}}"><button type="button" class="calendar-cell-target" aria-label="{{c.aria}}" aria-pressed="{{c.selected}}" onClick="{{c.pick}}"></button></sc-if>
             </sc-if>
           </div>
         </sc-for>
       </div>
-      <p class="album-month-foot"><span>记了 <strong>{{loggedDays}}</strong> 天</span><sc-if value="{{lightNote}}"><span>{{lightNote.before}}<strong>{{lightNote.count}}</strong>{{lightNote.after}}</span></sc-if></p>
     </section>
+
+    <sc-if value="{{dayPeek}}">
+      <a class="album-day-ribbon" href="{{dayPeek.href}}">
+        <span class="album-day-ribbon-left">
+          <sc-if value="{{dayPeek.hasStickers}}">
+            <span class="album-day-ribbon-stack" aria-hidden="true">
+              <sc-for list="{{dayPeek.stickers}}" as="t"><food-sticker photo="{{t.photo}}" cutout="{{t.cutout}}" name="{{t.name}}"></food-sticker></sc-for>
+            </span>
+          </sc-if>
+          <span class="album-day-ribbon-text">
+            <strong>{{dayPeek.dateLabel}}</strong>
+            <sc-if value="{{dayPeek.stateLabel}}"><em data-tone="{{dayPeek.stateTone}}">{{dayPeek.stateLabel}}</em></sc-if>
+            <small>{{dayPeek.summary}}</small>
+          </span>
+        </span>
+        <span class="album-day-ribbon-go">{{dayPeek.action}} ›</span>
+      </a>
+    </sc-if>
+
     <p class="calendar-plan-status" role="status">{{planStatus}}</p>
 
-    <sc-if value="{{monthCards}}">
-      <div class="album-month-cards">
-        <sc-if value="{{topFoods}}">
-          <section class="album-card">
-            <h2>这个月最常吃</h2>
-            <span class="album-card-stickers"><sc-for list="{{topFoods.items}}" as="t"><sc-if value="{{t.cutout}}"><food-sticker photo="{{t.photo}}" cutout="{{t.cutout}}" name="{{t.name}}"></food-sticker></sc-if></sc-for></span>
-            <p>{{topFoods.text}}</p>
+    <sc-if value="{{gazette}}">
+      <div class="album-gazette">
+        <!-- 1. Editorial Persona Hero -->
+        <section class="gazette-hero" data-has-stickers="{{gazette.persona.hasStickers}}" aria-label="本月饮食称号">
+          <div class="gazette-hero-copy">
+            <span class="gazette-stamp">✦ {{gazette.monthNumber}}月饮食称号</span>
+            <h2 class="gazette-title">{{gazette.persona.title}}</h2>
+            <p class="gazette-desc">{{gazette.persona.desc}}</p>
+            <sc-if value="{{gazette.persona.hasTags}}">
+              <div class="gazette-tags">
+                <sc-for list="{{gazette.persona.tags}}" as="tg"><span class="gazette-tag" data-tone="{{tg.tone}}">{{tg.text}}</span></sc-for>
+              </div>
+            </sc-if>
+          </div>
+          <sc-if value="{{gazette.persona.hasStickers}}">
+            <div class="gazette-hero-stickers" aria-hidden="true">
+              <sc-for list="{{gazette.persona.stickers}}" as="st">
+                <span class="gazette-hero-sticker" data-idx="{{st.idx}}"><food-sticker photo="{{st.photo}}" cutout="{{st.cutout}}" name="{{st.name}}"></food-sticker></span>
+              </sc-for>
+            </div>
+          </sc-if>
+        </section>
+
+        <!-- 2. Overview Rhythm Curve -->
+        <sc-if value="{{gazette.hasCurve}}">
+          <section class="gazette-section" aria-label="本月饮食节奏">
+            <header class="gazette-sec-head">
+              <h3>本月饮食节奏</h3>
+              <div class="gazette-curve-tabs" role="group" aria-label="曲线指标">
+                <button type="button" aria-pressed="{{gazette.curveIsKcal}}" onClick="{{gazette.pickKcal}}">热量趋势</button>
+                <button type="button" aria-pressed="{{gazette.curveIsMeals}}" onClick="{{gazette.pickMeals}}">每日餐次</button>
+              </div>
+            </header>
+            <album-rhythm-curve data-curve="{{gazette.curveJson}}"></album-rhythm-curve>
           </section>
         </sc-if>
-        <sc-if value="{{comfy}}">
-          <section class="album-card">
-            <h2>吃完觉得舒服</h2>
-            <strong class="album-card-big">{{comfy.percent}}<small>%</small></strong>
-            <span class="album-spark" aria-hidden="true"><sc-for list="{{comfy.bars}}" as="b"><i style="{{b.style}}" data-last="{{b.last}}"></i></sc-for></span>
+
+        <!-- 3. Proportional Sticker Bubble Constellation -->
+        <sc-if value="{{gazette.hasBubbles}}">
+          <section class="gazette-section" aria-label="本月吃得最多">
+            <header class="gazette-sec-head">
+              <h3>本月吃得最多</h3>
+              <span class="gazette-sec-sub">气泡大小代表出现次数</span>
+            </header>
+            <div class="gazette-bubbles" data-count="{{gazette.bubbleCount}}">
+              <sc-for list="{{gazette.bubbles}}" as="b">
+                <div class="gazette-bubble" data-rank="{{b.rank}}" data-tone="{{b.tone}}">
+                  <sc-if value="{{b.isTop}}"><span class="gazette-top-crown">TOP 1</span></sc-if>
+                  <span class="gazette-bubble-art" aria-hidden="true">
+                    <sc-if value="{{b.hasSticker}}"><food-sticker photo="{{b.photo}}" cutout="{{b.cutout}}" name="{{b.label}}"></food-sticker></sc-if>
+                    <sc-if value="{{b.hasPhotoOnly}}"><img src="{{b.photoOnly}}" alt="" draggable="false"></sc-if>
+                    <sc-if value="{{b.hasIconOnly}}"><hh-icon name="{{b.icon}}" size="28"></hh-icon></sc-if>
+                  </span>
+                  <span class="gazette-bubble-tag">{{b.label}}<em>{{b.count}}次</em></span>
+                </div>
+              </sc-for>
+            </div>
           </section>
         </sc-if>
+
+        <!-- 4. Full-Width Nutrient Ribbon -->
+        <sc-if value="{{gazette.macros}}">
+          <section class="gazette-section" aria-label="营养能量分布">
+            <header class="gazette-sec-head">
+              <h3>营养能量分布</h3>
+              <span class="gazette-nutri-badge">{{gazette.macros.dominant.badge}}</span>
+            </header>
+            <div class="gazette-ribbon" aria-hidden="true">
+              <span class="gazette-rb-seg" data-key="carb" style="{{gazette.macros.carbStyle}}">{{gazette.macros.carbBarLabel}}</span>
+              <span class="gazette-rb-seg" data-key="pro" style="{{gazette.macros.proStyle}}">{{gazette.macros.proBarLabel}}</span>
+              <span class="gazette-rb-seg" data-key="fat" style="{{gazette.macros.fatStyle}}">{{gazette.macros.fatBarLabel}}</span>
+            </div>
+            <div class="gazette-nutri-stats">
+              <div class="gazette-ns"><span class="gazette-ns-label"><i data-key="carb"></i>碳水</span><strong>{{gazette.macros.carb}}%</strong></div>
+              <div class="gazette-ns"><span class="gazette-ns-label"><i data-key="pro"></i>蛋白</span><strong>{{gazette.macros.pro}}%</strong></div>
+              <div class="gazette-ns"><span class="gazette-ns-label"><i data-key="fat"></i>脂肪</span><strong>{{gazette.macros.fat}}%</strong></div>
+            </div>
+          </section>
+        </sc-if>
+
+        <!-- 5. Mood Spectrum & Washi-Tape Note -->
+        <section class="gazette-section" aria-label="吃出来的身体状态">
+          <header class="gazette-sec-head">
+            <h3>吃出来的身体状态</h3>
+            <span class="gazette-sec-sub">{{gazette.stateSub}}</span>
+          </header>
+          <sc-if value="{{gazette.hasStates}}">
+            <div class="gazette-mood-pills">
+              <sc-for list="{{gazette.states}}" as="ms">
+                <span class="gazette-mood-pill" data-tone="{{ms.tone}}"><hh-icon name="{{ms.icon}}" size="13"></hh-icon>{{ms.label}} {{ms.count}}天</span>
+              </sc-for>
+            </div>
+          </sc-if>
+          <div class="gazette-tape-note">
+            <span class="gazette-tape-strip" aria-hidden="true"></span>
+            <p>{{gazette.tapeNote}}</p>
+          </div>
+        </section>
       </div>
+    </sc-if>
+    <sc-if value="{{monthEmptyNote}}">
+      <p class="album-month-empty">{{monthEmptyNote}}</p>
     </sc-if>
   </sc-if>
 
@@ -136,6 +240,8 @@ class Component extends DCLogic {
     this.state = {
       view: Journal.params.get("view") === "food" ? "food" : "cal",
       month: Journal.monthStart(this.date),
+      selectedDate: this.date,
+      curveMode: "kcal",
       planning: Journal.params.get("plan") === "1",
       sticker: Journal.planStickers[0].id,
       planStatus: "", filter: "all"
@@ -143,7 +249,16 @@ class Component extends DCLogic {
   }
 
   moveMonth(direction) {
-    this.setState({ month: Journal.addMonths(this.state.month, direction), planStatus: "" });
+    const nextMonth = Journal.addMonths(this.state.month, direction);
+    this.setState({ month: nextMonth, selectedDate: "", planStatus: "" });
+  }
+
+  pickDay(date) {
+    if (this.state.selectedDate === date) {
+      JournalUI.navigate(Journal.link("Day", date, { from: "album" }));
+      return;
+    }
+    this.setState({ selectedDate: date });
   }
 
   switchPlanning() {
@@ -167,7 +282,7 @@ class Component extends DCLogic {
   }
 
   renderVals() {
-    const { month, planning, view } = this.state;
+    const { month, planning, view, curveMode } = this.state;
     const views = [{ id: "cal", label: "月历" }, { id: "food", label: "食物" }].map((v) => ({
       label: v.label, selected: String(view === v.id), pick: () => this.setState({ view: v.id })
     }));
@@ -176,68 +291,119 @@ class Component extends DCLogic {
     const next = Journal.addMonths(month, 1);
     const days = [];
     for (let date = month; date < next; date = Journal.addDays(date, 1)) days.push(Journal.day(date));
+
+    // Determine active selected day in this month (for inline quick-peek ribbon).
+    const monthHasSelected = this.state.selectedDate && this.state.selectedDate >= month && this.state.selectedDate < next;
+    const latestLoggedInMonth = [...days].reverse().find((d) => d.meals.length || Journal.dayStateMeta(d.date))?.date ?? "";
+    const activeDate = planning ? this.date
+      : monthHasSelected ? this.state.selectedDate
+      : (latestLoggedInMonth || (Journal.today >= month && Journal.today < next ? Journal.today : ""));
+
     const cells = Array.from({ length: (Journal.weekday(month) + 6) % 7 }, () => ({ date: "", empty: "true" }));
-    const stateCount = {};
-    let refinedDays = 0;
+    const cellStickersByDate = new Map();
     for (const [i, entry] of days.entries()) {
       const { date } = entry;
-      const state = Journal.stateOn(date);
-      if (state) stateCount[state] = (stateCount[state] ?? 0) + 1;
+      const stateMeta = Journal.dayStateMeta(date);
+      const state = stateMeta?.tone ?? null;
       const groups = FoodStickers.groups(entry.meals, date, "album");
       const withSticker = groups.flatMap((group) => group.foods.filter((food) => food.hasSticker));
+      cellStickersByDate.set(date, withSticker);
       const shown = withSticker.slice(-2).map((food, j, list) => ({ ...food,
         style: "--j:" + (list.length - 1 - j) + ";--tilt:" + (list.length - 1 - j ? 10 : 0) + "deg" }));
       const photo = !shown.length && entry.meals.length ? Journal.photoFor(entry.meals.at(-1)) : "";
       const refined = groups.some((group) => group.foods.some((food) => food.refinedCarb)) || entry.meals.some((meal) => !meal.foods?.length && NutritionVisual.isRefinedCarb({ name: meal.name }));
-      if (refined) refinedDays++;
       const plans = Journal.plansOn(date);
       const label = Journal.shortDate(date);
       const planNames = plans.map(({ label }) => label).join("、");
-      const stateLabel = state ? Journal.states.find((item) => item.id === state).label : "";
+      const stateLabel = stateMeta ? stateMeta.label : "";
+      const isSelected = planning ? date === this.date : date === activeDate;
       cells.push({
         date, day: i + 1, stickers: shown, photo, plans,
-        state: state ?? "none", empty: String(!entry.meals.length && !state), today: String(date === Journal.today),
+        state: state ?? "none", stateDot: Boolean(state), empty: String(!entry.meals.length && !state), today: String(date === Journal.today),
         period: Journal.periodEnabled() && !!Journal.periodOn(date), refined,
-        selected: String(planning && date === this.date),
+        selected: String(isSelected),
         marked: String(plans.some(({ id }) => id === sticker.id)),
         toggle: () => this.toggleSticker(date, sticker),
-        href: planning || date > Journal.today ? "" : Journal.link("Day", date, { from: "album" }),
+        canPick: !planning && date <= Journal.today,
+        pick: () => this.pickDay(date),
         aria: label + "，" + (entry.meals.length ? entry.meals.length + " 餐" : "没记录") + (stateLabel ? "，" + stateLabel : "") + (planNames ? "，计划：" + planNames : ""),
         planAria: label + "，" + sticker.label
       });
     }
-    const colors = { light: "#4FAE84", spirit: "#E9A92B", ok: "#C9C2B8", sleepy: "#8C7BE0", puffy: "#5E9AD6" };
-    const recordedStates = Object.values(stateCount).reduce((a, b) => a + b, 0);
-    const pastDays = days.filter((day) => day.date <= Journal.today).length;
-    const stateBar = recordedStates ? {
-      // Only the days with a recorded state make up the bar, so a new month is not mostly grey.
-      parts: Journal.states.filter((item) => stateCount[item.id]).map((item) => ({ style: "flex:" + stateCount[item.id] + ";background:" + colors[item.id] })),
-      legend: [...Journal.states.filter((item) => stateCount[item.id]).map((item) => ({ label: item.label + " " + stateCount[item.id], style: "background:" + colors[item.id] })),
-        ...(Journal.periodEnabled() && days.some((day) => Journal.periodOn(day.date)) ? [{ label: "经期", style: "background:#E26D8A" }] : [])]
-    } : null;
-    const lastMonth = Journal.addMonths(month, -1);
-    let lightBefore = 0;
-    for (let date = lastMonth; date < month; date = Journal.addDays(date, 1)) if (Journal.stateOn(date) === "light") lightBefore++;
-    const light = stateCount.light ?? 0;
-    const lightNote = light ? { before: "轻盈的日子 ", count: String(light), after: " 天" + (light > lightBefore && lightBefore ? "，比上月多 " + (light - lightBefore) + " 天" : light < lightBefore ? "，比上月少 " + (lightBefore - light) + " 天" : "") } : null;
 
-    // Month cards.
-    const monthFoods = Insights.foods(month, Journal.addDays(next, -1) < Journal.today ? Journal.addDays(next, -1) : Journal.today)
-      .sort((a, b) => b.count - a.count);
-    const top = monthFoods.filter((f) => f.count >= 2).slice(0, 3);
-    const topFoods = top.length ? { items: top.map((f) => f.sticker ?? { name: f.name }),
-      text: top.slice(0, 2).map((f) => f.name.replace(/[\s\d个碗份杯盘]+$/u, "").slice(0, 4) + " " + f.count + " 次").join("  ") } : null;
-    const felt = monthFoods.flatMap((f) => f.times).filter((t) => t.feelings.length);
-    const comfyCount = felt.filter((t) => t.feelings.some((id) => Journal.mealFeelings.find((x) => x.id === id)?.tone === "good")).length;
-    let comfy = null;
-    if (felt.length >= 3 && new Set(felt.map((t) => Journal.weekStart(t.date))).size >= 2) {
-      const weeks = [0, 1, 2, 3, 4, 5].map((w) => {
-        const from = Journal.addDays(month, w * 7 - (Journal.weekday(month) + 6) % 7), to = Journal.addDays(from, 6);
-        const list = felt.filter((t) => t.date >= from && t.date <= to);
-        return list.length ? list.filter((t) => t.feelings.some((id) => Journal.mealFeelings.find((x) => x.id === id)?.tone === "good")).length / list.length : null;
-      }).filter((v) => v !== null);
-      comfy = { percent: String(Math.round(comfyCount / felt.length * 100)),
-        bars: weeks.map((v, i) => ({ style: "height:" + Math.max(12, Math.round(v * 100)) + "%", last: String(i === weeks.length - 1) })) };
+    // Inline Day Quick-Peek Ribbon below calendar
+    let dayPeek = null;
+    if (!planning && activeDate && activeDate <= Journal.today) {
+      const peekEntry = Journal.day(activeDate);
+      const peekState = Journal.dayStateMeta(activeDate);
+      const peekStickers = (cellStickersByDate.get(activeDate) ?? []).slice(0, 3);
+      const dishNames = peekEntry.meals.map((m) => m.name).filter(Boolean).slice(0, 2).join(" · ");
+      dayPeek = {
+        dateLabel: Journal.shortDate(activeDate),
+        stateLabel: peekState?.label ?? "",
+        stateTone: peekState?.tone ?? "none",
+        summary: peekEntry.meals.length ? (dishNames || peekEntry.meals.length + " 餐") : "这天还没记餐食",
+        stickers: peekStickers,
+        hasStickers: peekStickers.length > 0,
+        action: peekEntry.meals.length ? "看当天" : "去记录",
+        href: Journal.link("Day", activeDate, { from: "album" })
+      };
+    }
+
+    // Monthly Editorial Gazette
+    const profile = Insights.monthProfile(month);
+    let gazette = null;
+    if (profile.hasData) {
+      const useMeals = curveMode === "meals" || (!profile.curveKcal && !!profile.curveMeals);
+      const activeCurve = useMeals ? profile.curveMeals : profile.curveKcal;
+      const bubbles = profile.categories.map((cat, idx) => ({
+        rank: String(idx),
+        isTop: idx === 0,
+        tone: cat.tone,
+        label: cat.label,
+        count: cat.count,
+        icon: cat.icon,
+        hasSticker: Boolean(cat.sticker),
+        photo: cat.sticker?.photo ?? "",
+        cutout: cat.sticker?.cutout ?? "",
+        hasPhotoOnly: !cat.sticker && Boolean(cat.photo),
+        photoOnly: cat.photo ?? "",
+        hasIconOnly: !cat.sticker && !cat.photo
+      }));
+      const macros = profile.macros ? {
+        ...profile.macros,
+        carbStyle: "flex:" + Math.max(8, profile.macros.carb),
+        proStyle: "flex:" + Math.max(8, profile.macros.pro),
+        fatStyle: "flex:" + Math.max(8, profile.macros.fat),
+        carbBarLabel: profile.macros.carb >= 16 ? profile.macros.carb + "%" : "",
+        proBarLabel: profile.macros.pro >= 16 ? profile.macros.pro + "%" + (profile.macros.dominant.key === "pro" ? " ★" : "") : "",
+        fatBarLabel: profile.macros.fat >= 16 ? profile.macros.fat + "%" : ""
+      } : null;
+      gazette = {
+        monthNumber: profile.monthNumber,
+        persona: {
+          title: profile.persona.title,
+          desc: profile.persona.desc,
+          tags: profile.persona.tags,
+          hasTags: profile.persona.tags.length > 0,
+          stickers: profile.persona.stickers.map((s, idx) => ({ ...s, idx: String(idx) })),
+          hasStickers: profile.persona.stickers.length > 0
+        },
+        hasCurve: Boolean(activeCurve),
+        curveIsKcal: String(!useMeals),
+        curveIsMeals: String(useMeals),
+        pickKcal: () => this.setState({ curveMode: "kcal" }),
+        pickMeals: () => this.setState({ curveMode: "meals" }),
+        curveJson: activeCurve ? JSON.stringify(activeCurve) : "",
+        hasBubbles: bubbles.length > 0,
+        bubbleCount: String(bubbles.length),
+        bubbles,
+        macros,
+        hasStates: profile.statesList.length > 0,
+        states: profile.statesList,
+        stateSub: profile.totalStateDays ? "共记 " + profile.totalStateDays + " 天" : "还没记状态",
+        tapeNote: profile.tapeNote
+      };
     }
 
     // Food view.
@@ -245,9 +411,9 @@ class Component extends DCLogic {
     const allFoods = Insights.foods().sort((a, b) => b.count - a.count || b.last.localeCompare(a.last));
     const sugarFocus = Journal.readDietFocus().id === "sugar";
     const filters = [
-      { id: "all", label: "全部" }, { id: "good", label: "吃完舒服", tone: "good" }, { id: "low", label: "吃完犯困", tone: "low" },
+      { id: "all", label: "全部" }, { id: "good", label: "吃完舒服", tone: "good", icon: "light" }, { id: "low", label: "吃完犯困", tone: "low", icon: "sleepy" },
       ...(sugarFocus || allFoods.some((f) => f.refined) ? [{ id: "refined", label: "精制碳水", tone: "grain", icon: "grain" }] : []),
-      { id: "plant", label: "蔬果", tone: "good" }
+      { id: "plant", label: "蔬果", tone: "good", icon: "fiber" }
     ].map((f) => ({ ...f, tone: f.tone ?? "", icon: f.icon ?? "", active: String(filter === f.id), pick: () => this.setState({ filter: f.id }) }));
     const keep = (f) => filter === "good" ? f.good > 0 && f.good >= f.low : filter === "low" ? f.low > 0 && f.low > f.good
       : filter === "refined" ? f.refined : filter === "plant" ? f.plant : true;
@@ -257,9 +423,11 @@ class Component extends DCLogic {
       return best ? Insights.feelingLabel(best[0]) : "舒服";
     })() : "";
     const heroClear = heroFood ? heroFood.times.filter((t) => t.afternoon === "clear").length : 0;
+    const heroBest = heroFood ? ([...heroFood.times].reverse().find((t) => t.food.hasSticker) ?? heroFood.times.at(-1)) : null;
     const hero = heroFood && filter === "all" ? { name: heroFood.name, count: heroFood.count, good: heroFood.good, word: heroWord,
       after: heroClear >= 2 ? "，下午也不困。" : "。", href: Journal.link("Food", Journal.today, { name: heroFood.name }),
-      againHref: Journal.link("Record", Journal.today, { returnTo: "Album", name: heroFood.times.at(-1).meal.name || heroFood.name, ...(heroFood.usualKind ? { kind: heroFood.usualKind } : {}) }),
+      againHref: Journal.link("Record", Journal.today, { returnTo: "Album", copyFrom: heroBest.meal.id, dish: heroFood.name,
+        name: heroFood.name, ...(heroFood.usualKind ? { kind: heroFood.usualKind } : {}) }),
       photo: heroFood.sticker?.photo ?? "", cutout: heroFood.sticker?.cutout ?? "" } : null;
     const list = allFoods.filter(keep).filter((f) => !hero || f.name !== hero.name);
     const toneOf = (id) => id === "afternoonSleepy" ? "low" : Journal.mealFeelings.find((x) => x.id === id)?.tone === "good" ? "good" : "warn";
@@ -277,15 +445,15 @@ class Component extends DCLogic {
     const totalMeals = days.reduce((sum, day) => sum + day.meals.length, 0);
     const monthNumber = Number(month.slice(5, 7));
     return {
-      navDate: this.date, views, cells, planning, stickers, stateBar, lightNote,
+      navDate: activeDate || this.date, views, cells, planning, stickers,
       showCalendarPlans: planning || cells.some((cell) => cell.plans?.length),
       planStatus: this.state.planStatus, switchPlanning: () => this.switchPlanning(),
       planHref: Journal.link("Album", this.date, planning ? {} : { plan: "1" }), planLabel: planning ? "完成贴计划" : "贴计划",
       isCal: view === "cal", isFood: view === "food",
       monthLabel: month.slice(0, 4) + " 年 " + monthNumber + " 月",
       headCount: view === "food" ? "记过 " + allFoods.length + " 种食物" : monthNumber + " 月记了 " + totalMeals + " 餐",
-      loggedDays: days.filter((day) => day.meals.length).length,
-      monthCards: topFoods || comfy ? true : null, topFoods, comfy,
+      dayPeek, gazette,
+      monthEmptyNote: gazette ? "" : monthNumber + " 月还没有餐食记录，点右下角贴纸记下第一餐，这里就会生成你的本月食记画报。",
       filters, hero, foods, foodEmpty: foods.length || hero ? "" : allFoods.length ? "这一类还没有记录。" : "记过的饭菜会出现在这里。",
       previousMonth: () => this.moveMonth(-1), nextMonth: () => this.moveMonth(1)
     };

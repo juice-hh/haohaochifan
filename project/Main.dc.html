@@ -7,18 +7,19 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261130-2">
+<link rel="stylesheet" href="./mobile.css?v=20261203-2">
 <title>好好吃饭 周视图</title>
 <script src="./support.js?v=20261125"></script>
-<script src="./journal.js?v=20261127-5"></script>
-<script src="./meal-slots.js?v=20261125"></script>
+<script src="./journal.js?v=20261203-2"></script>
+<script src="./meal-slots.js?v=20261201-1"></script>
 <script src="./interactions.js?v=20261125"></script>
-<script src="./navigation.js?v=20261127-3"></script>
+<script src="./navigation.js?v=20261203-2"></script>
 <script src="./nutrition-visual.js?v=20261127-1"></script>
-<script src="./app-icons.js?v=20261127-1"></script>
+<script src="./app-icons.js?v=20261202-1"></script>
 <script src="./food-stickers.js?v=20261127-1"></script>
-<script src="./insights.js?v=20261127-6"></script>
-<script src="./record-sheets.js?v=20261127-5"></script>
+<script src="./insights.js?v=20261203-2"></script>
+<script src="./record-sheets.js?v=20261203-2"></script>
+<script src="./week-share.js?v=20261202-1"></script>
 </head>
 <body>
 <x-dc>
@@ -31,7 +32,7 @@ a{color:#2A2633;text-decoration:none}a:hover{color:#000000}
 <div class="screen screen--tabs screen--week">
   <header class="page-header week-header">
     <h1 class="page-title">{{weekTitle}}</h1>
-    <div class="week-range-controls week-range-controls--quiet">
+    <div class="week-range-controls">
       <button type="button" class="app-step-button" aria-label="上一周" onClick="{{previousWeek}}">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
       </button>
@@ -40,24 +41,34 @@ a{color:#2A2633;text-decoration:none}a:hover{color:#000000}
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
       </button>
     </div>
-    <a class="app-icon-button settings-link" href="{{settingsHref}}" aria-label="设置">
-      <span class="settings-dot" aria-hidden="true"></span>
-      <svg class="settings-gear" width="26" height="26" viewBox="0 0 24 24" fill="var(--nav-icon-body)" aria-hidden="true" focusable="false">
-        <circle cx="12" cy="12" r="7.1"></circle>
-        <rect x="9.9" y="2.9" width="4.2" height="5.1" rx="1.65"></rect>
-        <rect x="9.9" y="2.9" width="4.2" height="5.1" rx="1.65" transform="rotate(60 12 12)"></rect>
-        <rect x="9.9" y="2.9" width="4.2" height="5.1" rx="1.65" transform="rotate(120 12 12)"></rect>
-        <rect x="9.9" y="2.9" width="4.2" height="5.1" rx="1.65" transform="rotate(180 12 12)"></rect>
-        <rect x="9.9" y="2.9" width="4.2" height="5.1" rx="1.65" transform="rotate(240 12 12)"></rect>
-        <rect x="9.9" y="2.9" width="4.2" height="5.1" rx="1.65" transform="rotate(300 12 12)"></rect>
-        <circle cx="12" cy="12" r="4.25" fill="var(--nav-icon-cutout)"></circle>
-        <circle cx="12" cy="12" r="2.1" fill="var(--nav-icon-detail)"></circle>
-      </svg>
-    </a>
+    <div class="week-header-right">
+      <sc-if value="{{canShareWeek}}">
+        <button type="button" class="app-icon-button week-share-btn" aria-label="存成本周食记图" title="存成本周食记图" onClick="{{openShare}}">
+          <svg class="week-share-glyph" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M5.5 11.4c-.95 0-1.7.75-1.7 1.7v4.1c0 2.15 1.75 3.9 3.9 3.9h8.6c2.15 0 3.9-1.75 3.9-3.9v-4.1c0-.95-.75-1.7-1.7-1.7s-1.7.75-1.7 1.7v3.6c0 .55-.45 1-1 1H8.2c-.55 0-1-.45-1-1v-3.6c0-.95-.75-1.7-1.7-1.7Z" fill="var(--nav-icon-body)"/>
+            <path d="M12 3.4c.5 0 .95.22 1.26.6l3.35 3.9c.62.72.1 1.85-.85 1.85h-2.06v4.65c0 .95-.75 1.7-1.7 1.7s-1.7-.75-1.7-1.7V9.75H8.24c-.95 0-1.47-1.13-.85-1.85l3.35-3.9c.31-.38.76-.6 1.26-.6Z" fill="var(--nav-icon-body)"/>
+            <circle cx="17.8" cy="6.6" r="1.85" fill="#7CC9A0"/>
+          </svg>
+        </button>
+      </sc-if>
+      <a class="app-icon-button settings-link" href="{{settingsHref}}" aria-label="设置">
+        <svg class="settings-gear" width="26" height="26" viewBox="0 0 24 24" fill="var(--nav-icon-body)" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="7.1"></circle>
+          <rect x="9.9" y="2.9" width="4.2" height="5.1" rx="1.65"></rect>
+          <rect x="9.9" y="2.9" width="4.2" height="5.1" rx="1.65" transform="rotate(60 12 12)"></rect>
+          <rect x="9.9" y="2.9" width="4.2" height="5.1" rx="1.65" transform="rotate(120 12 12)"></rect>
+          <rect x="9.9" y="2.9" width="4.2" height="5.1" rx="1.65" transform="rotate(180 12 12)"></rect>
+          <rect x="9.9" y="2.9" width="4.2" height="5.1" rx="1.65" transform="rotate(240 12 12)"></rect>
+          <rect x="9.9" y="2.9" width="4.2" height="5.1" rx="1.65" transform="rotate(300 12 12)"></rect>
+          <circle cx="12" cy="12" r="4.25" fill="var(--nav-icon-cutout)"></circle>
+          <circle cx="12" cy="12" r="2.1" fill="var(--nav-icon-detail)"></circle>
+        </svg>
+      </a>
+    </div>
   </header>
   <sc-if value="{{weekLead}}"><p class="week-lead">{{weekLead.before}}<strong>{{weekLead.strong}}</strong>{{weekLead.after}}</p></sc-if>
 
-  <section class="week-calendar week-strip" aria-label="七天餐食与体重" onTouchstart="{{swipeStart}}" onTouchend="{{swipeEnd}}">
+  <section class="week-calendar week-strip" data-empty-week="{{weekEmpty}}" aria-label="七天餐食与体重" onTouchstart="{{swipeStart}}" onTouchend="{{swipeEnd}}">
     <div class="week-calendar-grid">
       <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
         <button type="button" class="week-calendar-day" data-state="{{d.state}}" data-future="{{d.future}}" onClick="{{d.pick}}" aria-label="{{d.aria}}" aria-pressed="{{d.on}}" aria-current="{{d.current}}">
@@ -120,104 +131,52 @@ a{color:#2A2633;text-decoration:none}a:hover{color:#000000}
         </sc-for>
       </div>
     </sc-if>
-    <sc-if value="{{stateRow}}">
-      <div class="state-row" data-state="{{stateRow.current}}">
-        <span class="state-row-badge" aria-hidden="true"><hh-icon name="{{stateRow.icon}}" size="22"></hh-icon></span>
-        <span class="state-row-text"><strong>{{stateRow.title}}</strong><small>{{stateRow.note}}</small></span>
-        <span class="state-row-options" role="group" aria-label="今天的感觉">
-          <sc-for list="{{stateRow.options}}" as="o">
-            <button type="button" aria-pressed="{{o.on}}" aria-label="{{o.label}}" title="{{o.label}}" onClick="{{o.pick}}"><hh-icon name="{{o.id}}" size="15"></hh-icon></button>
-          </sc-for>
-        </span>
+    <sc-if value="{{isBrandNew}}">
+      <div class="week-welcome">
+        <div class="week-welcome-art" aria-hidden="true">
+          <img src="./icons/food/yogurt.png" alt="" draggable="false">
+          <img src="./icons/food/onigiri.png" alt="" draggable="false">
+          <img src="./icons/food/latte.png" alt="" draggable="false">
+        </div>
+        <p class="week-welcome-title">拍下吃过的饭，看看吃什么让你更轻盈</p>
+        <p class="week-welcome-desc">拍照自动抠出食物贴纸、估算营养；不用打卡算分，顺手记下身体感觉就好。</p>
+        <a class="week-first-meal" href="{{firstMealHref}}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M2.92 10.26c.27-2.72 1.92-4.03 5.14-4.15.86-1.65 1.82-2.18 3.94-2.18 2.12 0 3.08.53 3.94 2.18 3.22.12 4.87 1.43 5.14 4.15a22 22 0 0 1-.12 5.1c-.42 3.12-2.39 4.33-5.55 4.61a49 49 0 0 1-6.82 0c-3.16-.28-5.13-1.49-5.55-4.61a22 22 0 0 1-.12-5.1Z"/>
+            <circle cx="12" cy="12.9" r="3.65" fill="#7A66E0"/>
+            <circle cx="17.45" cy="9.43" r="1.08" fill="#FFD84A"/>
+          </svg>
+          拍第一餐
+        </a>
+        <p class="week-welcome-or">或者按餐次开始</p>
       </div>
+      <journal-meal-slots date="{{navDate}}"></journal-meal-slots>
     </sc-if>
-    <sc-if value="{{sel.empty}}">
+    <sc-if value="{{returningEmpty}}">
+      <p class="week-empty-note">{{sel.emptyNote}}</p>
+      <journal-meal-slots date="{{navDate}}"></journal-meal-slots>
+      <sc-if value="{{stateRow}}">
+        <div class="state-row" data-state="{{stateRow.current}}">
+          <div class="state-row-head">
+            <span class="state-row-badge" aria-hidden="true"><hh-icon name="{{stateRow.icon}}" size="18"></hh-icon></span>
+            <span class="state-row-text"><strong>{{stateRow.title}}</strong><small>{{stateRow.note}}</small></span>
+          </div>
+          <div class="state-row-options" role="group" aria-label="今天的感觉">
+            <sc-for list="{{stateRow.options}}" as="o">
+              <button type="button" data-custom="{{o.custom}}" aria-pressed="{{o.on}}" aria-label="{{o.label}}" title="{{o.label}}" onClick="{{o.pick}}"><hh-icon name="{{o.id}}" size="18"></hh-icon><span>{{o.label}}</span></button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
       <sc-if value="{{dayChips}}">
-        <div class="day-chips day-chips--empty">
+        <div class="day-chips day-chips--footer">
           <sc-for list="{{dayChips}}" as="c">
             <a class="day-chip" href="{{c.href}}" onClick="{{c.open}}" data-kind="{{c.kind}}"><span class="day-chip-icon"><hh-icon name="{{c.icon}}" size="14"></hh-icon></span><span><strong>{{c.value}}<small>{{c.unit}}</small></strong><em data-tone="{{c.tone}}">{{c.note}}</em></span></a>
           </sc-for>
         </div>
       </sc-if>
-      <div class="home-energy home-energy--empty">
-        <sc-if value="{{emptyGoal}}">
-          <svg class="energy-ring" width="72" height="72" viewBox="0 0 76 76" role="img" aria-label="{{emptyGoal.aria}}">
-            <circle cx="38" cy="38" r="31" class="energy-ring-track"></circle>
-            <text x="38" y="36" text-anchor="middle" class="energy-ring-percent">0%</text>
-            <text x="38" y="50" text-anchor="middle" class="energy-ring-caption">{{emptyGoal.caption}}</text>
-          </svg>
-        </sc-if>
-        <div class="home-energy-text">
-          <strong>0<small> kcal</small></strong>
-          <span>{{sel.emptyNote}}</span>
-        </div>
-        <sc-if value="{{emptyGoalMissing}}">
-          <a class="energy-goal-set" href="{{goalHref}}"><hh-icon name="plus" size="16"></hh-icon>设每日目标</a>
-        </sc-if>
-      </div>
-      <journal-meal-slots date="{{navDate}}"></journal-meal-slots>
     </sc-if>
     <sc-if value="{{sel.hasMeals}}">
-      <section class="week-nutrition-panel" data-food="{{foodSelected}}" aria-labelledby="week-nutrition-heading">
-        <header class="week-nutrition-header">
-          <h3 id="week-nutrition-heading">{{nutrition.title}}</h3>
-        </header>
-        <dl class="week-nutrients week-energy-row" aria-label="热量">
-          <div class="week-nutrient week-energy">
-            <dt class="visually-hidden">{{nutrition.energyLabel}}</dt>
-            <dd class="energy-value"><strong>{{nutrition.kcal}}</strong><sc-if value="{{nutrition.hasEnergy}}"><small> kcal</small></sc-if></dd>
-            <sc-if value="{{energyGoal}}">
-              <dd class="energy-goal" data-state="{{energyGoal.state}}">
-                <svg class="energy-ring" width="72" height="72" viewBox="0 0 76 76" role="img" aria-label="{{energyGoal.aria}}">
-                  <circle cx="38" cy="38" r="31" class="energy-ring-track"></circle>
-                  <circle cx="38" cy="38" r="31" class="energy-ring-fill" stroke-dasharray="{{energyGoal.dash}}" transform="rotate(-90 38 38)"></circle>
-                  <text x="38" y="36" text-anchor="middle" class="energy-ring-percent">{{energyGoal.percent}}</text>
-                  <text x="38" y="50" text-anchor="middle" class="energy-ring-caption">{{energyGoal.caption}}</text>
-                </svg>
-              </dd>
-              <dd class="energy-goal-note" data-state="{{energyGoal.state}}">{{energyGoal.note}}</dd>
-            </sc-if>
-            <sc-if value="{{energyGoalMissing}}">
-              <dd class="energy-goal" data-state="unset">
-                <a class="energy-goal-set" href="{{goalHref}}"><hh-icon name="plus" size="16"></hh-icon>设每日目标</a>
-              </dd>
-            </sc-if>
-          </div>
-          <sc-if value="{{dayChips}}">
-            <div class="day-chips day-chips--energy">
-              <sc-for list="{{dayChips}}" as="c">
-                <a class="day-chip" href="{{c.href}}" onClick="{{c.open}}" data-kind="{{c.kind}}"><span class="day-chip-icon"><hh-icon name="{{c.icon}}" size="14"></hh-icon></span><span><strong>{{c.value}}<small>{{c.unit}}</small></strong><em data-tone="{{c.tone}}">{{c.note}}</em></span></a>
-              </sc-for>
-            </div>
-          </sc-if>
-        </dl>
-        <div class="nutrition-summary" data-open="{{nutritionOpen}}">
-          <dl class="week-nutrients week-macros" aria-label="三大营养素">
-            <sc-for list="{{nutrition.macros}}" as="m">
-              <div class="week-nutrient week-macro">
-                <dt><hh-icon name="{{m.icon}}" size="16"></hh-icon><span class="week-macro-label">{{m.label}}</span></dt>
-                <dd><strong>{{m.value}}</strong><sc-if value="{{m.known}}"><small> g</small></sc-if></dd>
-                <sc-if value="{{m.ratio}}"><dd class="week-nutrient-ratio">{{m.ratio}}</dd></sc-if>
-              </div>
-            </sc-for>
-          </dl>
-          <sc-if value="{{nutrition.hasSupply}}">
-            <div class="week-macro-bar" aria-hidden="true">
-              <sc-for list="{{nutrition.macros}}" as="m"><span style="{{m.bar}}"></span></sc-for>
-            </div>
-          </sc-if>
-          <sc-if value="{{hasFocusNutrients}}">
-            <div class="day-focus-nutrients" aria-label="饮食关注指标">
-              <sc-for list="{{focusNutrients}}" as="item">
-                <div class="day-focus-nutrient" data-key="{{item.key}}"><hh-icon name="{{item.key}}" size="18"></hh-icon><span class="day-focus-label">{{item.label}}</span><strong>{{item.amount}}</strong><sc-if value="{{item.coverage}}"><small>{{item.coverage}}</small></sc-if></div>
-              </sc-for>
-            </div>
-          </sc-if>
-          <button type="button" class="nutrition-toggle" aria-expanded="{{nutritionOpen}}" aria-label="{{nutritionToggleLabel}}" onClick="{{toggleNutrition}}">
-            <hh-icon name="right" size="16"></hh-icon>
-          </button>
-        </div>
-      </section>
       <section class="week-board" data-view="{{boardView}}" aria-label="餐品贴纸">
         <div class="week-board-switch" role="group" aria-label="贴纸视图">
           <button type="button" class="board-dot" aria-label="全量" title="全量" aria-pressed="{{allView}}" onClick="{{showAll}}">
@@ -292,6 +251,79 @@ a{color:#2A2633;text-decoration:none}a:hover{color:#000000}
           </section>
         </sc-if>
       </section>
+      <sc-if value="{{stateRow}}">
+        <div class="state-row" data-state="{{stateRow.current}}">
+          <div class="state-row-head">
+            <span class="state-row-badge" aria-hidden="true"><hh-icon name="{{stateRow.icon}}" size="18"></hh-icon></span>
+            <span class="state-row-text"><strong>{{stateRow.title}}</strong><small>{{stateRow.note}}</small></span>
+          </div>
+          <div class="state-row-options" role="group" aria-label="今天的感觉">
+            <sc-for list="{{stateRow.options}}" as="o">
+              <button type="button" data-custom="{{o.custom}}" aria-pressed="{{o.on}}" aria-label="{{o.label}}" title="{{o.label}}" onClick="{{o.pick}}"><hh-icon name="{{o.id}}" size="18"></hh-icon><span>{{o.label}}</span></button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+      <section class="week-nutrition-panel" data-food="{{foodSelected}}" data-open="{{nutritionOpen}}" aria-labelledby="week-nutrition-heading">
+        <header class="week-nutrition-header">
+          <h3 id="week-nutrition-heading">{{nutrition.title}}</h3>
+        </header>
+        <div class="nutrition-summary" data-open="{{nutritionOpen}}">
+          <dl class="week-nutrients week-energy-row" aria-label="热量">
+            <div class="week-nutrient week-energy">
+              <dt class="visually-hidden">{{nutrition.energyLabel}}</dt>
+              <dd class="energy-value"><hh-icon name="energy" size="15"></hh-icon><strong>{{nutrition.kcal}}</strong><sc-if value="{{nutrition.hasEnergy}}"><small> kcal</small></sc-if></dd>
+              <sc-if value="{{energyGoal}}">
+                <dd class="energy-goal" data-state="{{energyGoal.state}}">
+                  <svg class="energy-ring" width="64" height="64" viewBox="0 0 76 76" role="img" aria-label="{{energyGoal.aria}}">
+                    <circle cx="38" cy="38" r="31" class="energy-ring-track"></circle>
+                    <circle cx="38" cy="38" r="31" class="energy-ring-fill" stroke-dasharray="{{energyGoal.dash}}" transform="rotate(-90 38 38)"></circle>
+                    <text x="38" y="36" text-anchor="middle" class="energy-ring-percent">{{energyGoal.percent}}</text>
+                    <text x="38" y="50" text-anchor="middle" class="energy-ring-caption">{{energyGoal.caption}}</text>
+                  </svg>
+                </dd>
+                <dd class="energy-goal-note" data-state="{{energyGoal.state}}">{{energyGoal.note}}</dd>
+              </sc-if>
+              <sc-if value="{{energyGoalMissing}}">
+                <dd class="energy-goal" data-state="unset">
+                  <a class="energy-goal-set" href="{{goalHref}}"><hh-icon name="plus" size="14"></hh-icon>设每日目标</a>
+                </dd>
+              </sc-if>
+            </div>
+          </dl>
+          <dl class="week-nutrients week-macros" aria-label="三大营养素">
+            <sc-for list="{{nutrition.macros}}" as="m">
+              <div class="week-nutrient week-macro">
+                <dt><hh-icon name="{{m.icon}}" size="16"></hh-icon><span class="week-macro-label">{{m.label}}</span></dt>
+                <dd><strong>{{m.value}}</strong><sc-if value="{{m.known}}"><small> g</small></sc-if></dd>
+                <sc-if value="{{m.ratio}}"><dd class="week-nutrient-ratio">{{m.ratio}}</dd></sc-if>
+              </div>
+            </sc-for>
+          </dl>
+          <sc-if value="{{nutrition.hasSupply}}">
+            <div class="week-macro-bar" aria-hidden="true">
+              <sc-for list="{{nutrition.macros}}" as="m"><span style="{{m.bar}}"></span></sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{hasFocusNutrients}}">
+            <div class="day-focus-nutrients" aria-label="饮食关注指标">
+              <sc-for list="{{focusNutrients}}" as="item">
+                <div class="day-focus-nutrient" data-key="{{item.key}}"><hh-icon name="{{item.key}}" size="18"></hh-icon><span class="day-focus-label">{{item.label}}</span><strong>{{item.amount}}</strong><sc-if value="{{item.coverage}}"><small>{{item.coverage}}</small></sc-if></div>
+              </sc-for>
+            </div>
+          </sc-if>
+          <button type="button" class="nutrition-toggle" aria-expanded="{{nutritionOpen}}" aria-label="{{nutritionToggleLabel}}" onClick="{{toggleNutrition}}">
+            <hh-icon name="right" size="16"></hh-icon>
+          </button>
+        </div>
+      </section>
+      <sc-if value="{{dayChips}}">
+        <div class="day-chips day-chips--footer">
+          <sc-for list="{{dayChips}}" as="c">
+            <a class="day-chip" href="{{c.href}}" onClick="{{c.open}}" data-kind="{{c.kind}}"><span class="day-chip-icon"><hh-icon name="{{c.icon}}" size="14"></hh-icon></span><span><strong>{{c.value}}<small>{{c.unit}}</small></strong><em data-tone="{{c.tone}}">{{c.note}}</em></span></a>
+          </sc-for>
+        </div>
+      </sc-if>
     </sc-if>
   </section>
 
@@ -311,13 +343,8 @@ a{color:#2A2633;text-decoration:none}a:hover{color:#000000}
       </div>
     </section>
   </sc-if>
-
-  <sc-if value="{{weekCircles}}">
-    <section class="week-circles" aria-label="这周小结">
-      <sc-for list="{{weekCircles}}" as="c">
-        <div class="week-circle" data-kind="{{c.kind}}"><strong>{{c.value}}<small>{{c.unit}}</small></strong><span>{{c.label}}</span><em>{{c.note}}</em></div>
-      </sc-for>
-    </section>
+  <sc-if value="{{findingsWarmup}}">
+    <p class="findings-warmup"><hh-icon name="bulb" size="18"></hh-icon><span>{{findingsWarmup}}</span></p>
   </sc-if>
 
   <sc-if value="{{focusTrend}}">
@@ -368,6 +395,7 @@ class Component extends DCLogic {
       : Journal.params.get("saved") === "1" ? "已记到" + Journal.shortDate(date) : "";
     this.state = { date, savedMessage, boardView: "all", foodKey: null, nutritionOpen: false, trendOpen: false };
     if (savedMessage) history.replaceState(null, "", Journal.link("Main", date));
+    window.addEventListener("journalchange", () => this.refresh());
   }
 
   select(date) {
@@ -381,7 +409,9 @@ class Component extends DCLogic {
 
   async openSheet(kind, value) {
     const done = await (kind === "exercise" ? RecordSheets.exercise(this.state.date)
-      : kind === "feelings" ? RecordSheets.feelings(value) : RecordSheets.note(this.state.date));
+      : kind === "feelings" ? RecordSheets.feelings(value)
+      : kind === "customState" ? RecordSheets.customState(this.state.date)
+      : RecordSheets.note(this.state.date));
     if (done) this.refresh();
   }
 
@@ -448,14 +478,15 @@ class Component extends DCLogic {
       if (d.w !== null) previousWeight = d.w;
       const photos = d.entry.meals.map(meal => Journal.photoFor(meal)).filter(Boolean);
       const trend = delta === null ? "none" : delta > 0 ? "up" : delta < 0 ? "down" : "flat";
-      const state = Journal.stateOn(d.date);
+      const stateMeta = Journal.dayStateMeta(d.date);
+      const state = stateMeta?.tone ?? null;
       const move = Journal.movementSummary(d.date);
       const sugar = Journal.dayFocusNutrients(d.entry.meals).find((item) => item.key === "addedSugar")?.value ?? null;
       const marks = [];
       if (move.total > 0) marks.push(move.strengthCount ? "dumbbell" : "walk");
       if (Journal.readDietFocus().id === "sugar" && (sugar ?? 0) >= 25) marks.push("sugar");
       return {
-        state: state ?? "none", stateIcon: state ?? "", future: d.date > Journal.today ? "true" : "false", marks,
+        state: state ?? "none", stateIcon: stateMeta?.icon ?? "", future: d.date > Journal.today ? "true" : "false", marks,
         wd: d.wd, date: Number(d.date.slice(8)), on, plans: d.plans,
         photo: photos.at(-1) ?? "", hasPhoto: photos.length > 0,
         countLabel: d.n > 1 ? String(d.n) : "",
@@ -476,7 +507,7 @@ class Component extends DCLogic {
           + (d.w === null ? '' : '，体重 ' + Journal.formatWeight(d.w) + ' 公斤')
           + (delta === null ? '' : delta === 0 ? '，持平' : '，' + (delta > 0 ? '上升 ' : '下降 ') + Journal.formatWeight(Math.abs(delta)) + ' 公斤')
           + (d.plans.length ? '，计划：' + d.plans.map(({ label }) => label).join('、') : '')
-          + (state ? '，感觉' + Journal.states.find((item) => item.id === state).label : '')
+          + (stateMeta ? '，感觉' + stateMeta.label : '')
           + (move.total ? '，运动 ' + move.total + ' 分钟' : '')
       };
     });
@@ -587,13 +618,18 @@ class Component extends DCLogic {
     // ---- Record book ----
     const canRecord = selected <= Journal.today;
     const stateId = Journal.stateOn(selected);
-    const stateInfo = Journal.states.find((item) => item.id === stateId);
+    const customState = Journal.customStateOn(selected);
+    const stateMeta = Journal.dayStateMeta(selected);
     const stateRow = canRecord ? {
-      current: stateId ?? "none", icon: stateId ?? "light",
-      title: stateInfo ? stateInfo.label : current.today ? "今天感觉怎么样" : "这天感觉怎么样",
-      note: stateInfo ? (current.today ? "今天的感觉，点一下可改" : "这天的感觉，点一下可改") : "点一下就好",
-      options: Journal.states.map((item) => ({ ...item, on: item.id === stateId ? "true" : "false",
-        pick: () => { try { Journal.saveState(selected, item.id === stateId ? null : item.id); } catch {} this.refresh(); } }))
+      current: stateMeta ? stateMeta.tone : "none", icon: stateMeta ? stateMeta.icon : "light",
+      title: stateMeta ? stateMeta.label : current.today ? "今天感觉怎么样" : "这天感觉怎么样",
+      note: stateMeta ? (current.today ? "今天的感觉，点一下可改" : "这天的感觉，点一下可改") : "点一下就好",
+      options: [
+        ...Journal.states.map((item) => ({ ...item, custom: "false", on: item.id === stateId ? "true" : "false",
+          pick: () => { try { Journal.saveState(selected, item.id === stateId ? null : item.id); } catch {} this.refresh(); } })),
+        { id: customState ? customState.tone : "plus", label: customState ? customState.label : "自定义", custom: "true", on: customState ? "true" : "false",
+          pick: () => this.openSheet("customState") }
+      ]
     } : null;
     const move = Journal.movementSummary(selected);
     const weightEntry = Journal.day(selected).weight;
@@ -674,14 +710,51 @@ class Component extends DCLogic {
       }
     }
 
+    const recentMealDays = Journal.recentMealDays(90);
+    const hasAnyRecord = recentMealDays.length > 0 || raw.some((day) => day.entry.meals.length > 0);
+    const isBrandNew = !hasAnyRecord && entry.meals.length === 0 && canRecord;
+    const returningEmpty = !isBrandNew && entry.meals.length === 0;
+    const weekEmpty = String(!days.some((d) => d.stack.length || d.photoOnly));
+    const findingsWarmup = !findings && hasAnyRecord && canRecord
+      ? "再记一两天饭菜和身体感觉，这里会帮你看出哪些食物让你更轻盈、不犯困。" : "";
+    const weekTotalMeals = raw.reduce((sum, day) => sum + day.entry.meals.length, 0);
+    const weekKcalDays = raw.filter((day) => day.entry.kcal > 0);
+    const avgKcal = weekKcalDays.length ? Math.round(weekKcalDays.reduce((s, d) => s + d.entry.kcal, 0) / weekKcalDays.length) : null;
+    const weekTotalMove = raw.reduce((sum, day) => sum + Journal.movementSummary(day.date).total, 0);
+    const shareWeightText = weightDelta !== null && weightDelta !== 0 ? (weightDelta > 0 ? "+" : "−") + Journal.formatWeight(Math.abs(weightDelta)) + " kg" : "";
+    const shareData = {
+      weekStart: week,
+      weekLabel: week.slice(5).replace("-", ".") + " – " + lastDay.slice(5).replace("-", "."),
+      totalMeals: weekTotalMeals,
+      totalMove: weekTotalMove,
+      goodDays: leadCount,
+      goodWord: leadWord,
+      avgKcal,
+      weightText: shareWeightText,
+      periodText: periodBand ? periodBand.label : "",
+      findingText: findings?.[0]?.text ?? "",
+      days: raw.map((day) => ({
+        wd: day.wd,
+        dateNum: day.date.slice(8).replace(/^0/, ""),
+        state: Journal.stateOn(day.date) ?? "none",
+        mealCount: day.entry.meals.length
+      }))
+    };
+
     return {
       navDate: selected, stateRow, dayChips, boardFeelings: boardFeelings.length ? boardFeelings : null,
       markLegend: markLegend.length ? markLegend : null,
-      weekCircles: circles.length ? circles : null,
+      isBrandNew, returningEmpty, weekEmpty, findingsWarmup,
+      canShareWeek: weekTotalMeals > 0,
+      openShare: async () => {
+        const res = await window.WeekShare?.open(shareData);
+        if (res === "downloaded" || res === "shared") this.setState({ savedMessage: "已生成本周食记分享图" });
+      },
+      firstMealHref: Journal.link("Record", selected > Journal.today ? Journal.today : selected, { returnTo: "Main" }),
       findings, findingsHint: findings && findings.length > 1 ? "左右滑" : "", weekLead,
       periodBand, reviewCard, addExercise: () => this.openSheet("exercise"),
-      // Until period tracking is turned on or the invite is dismissed, offer it once on 本周.
-      periodInvite: !Journal.periodEnabled() && localStorage.getItem("hhcf-period-invite") !== "dismissed" && current.today ? {
+      // Only invite period tracking after the person has used the journal for at least two days.
+      periodInvite: !Journal.periodEnabled() && recentMealDays.length >= 2 && localStorage.getItem("hhcf-period-invite") !== "dismissed" && current.today ? {
         href: Journal.link("Period", Journal.today, { returnTo: "Main" }),
         dismiss: () => { try { localStorage.setItem("hhcf-period-invite", "dismissed"); } catch {} this.refresh(); }
       } : null,
