@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261204-1">
+<link rel="stylesheet" href="./mobile.css?v=20261204-3">
 <title>好好吃饭 周视图</title>
 <script src="./support.js?v=20261125"></script>
 <script src="./journal.js?v=20261203-3"></script>
@@ -18,7 +18,7 @@
 <script src="./app-icons.js?v=20261202-1"></script>
 <script src="./food-stickers.js?v=20261127-1"></script>
 <script src="./insights.js?v=20261203-3"></script>
-<script src="./goal-visuals.js?v=20261203-3"></script>
+<script src="./goal-visuals.js?v=20261204-3"></script>
 <script src="./record-sheets.js?v=20261203-2"></script>
 <script src="./week-share.js?v=20261202-1"></script>
 </head>
@@ -124,14 +124,36 @@ a{color:#2A2633;text-decoration:none}a:hover{color:#000000}
     </a>
   </sc-if>
 
-  <section class="week-day-record" aria-labelledby="week-day-heading">
-    <header class="week-day-header">
-      <h2 id="week-day-heading">{{sel.title}}<sc-if value="{{sel.periodPill}}"><a class="period-pill" href="{{periodHref}}"><hh-icon name="period" size="12"></hh-icon>{{sel.periodPill}}</a></sc-if></h2>
-      <a class="app-text-button week-day-date-link" href="{{detailHref}}" aria-label="{{sel.dateLabel}}的记录">
-        <time datetime="{{navDate}}">{{sel.dateLabel}}</time>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
-      </a>
+  <section class="week-day-record table-sheet" data-state="{{tableState}}" aria-labelledby="week-day-heading">
+    <span class="table-aura" aria-hidden="true"></span>
+    <header class="week-day-header table-sheet-head">
+      <div class="table-head-left">
+        <time class="table-date-sub" datetime="{{navDate}}">{{sel.dateLabel}}</time>
+        <h2 id="week-day-heading">{{sel.title}}<sc-if value="{{sel.periodPill}}"><a class="period-pill" href="{{periodHref}}"><hh-icon name="period" size="12"></hh-icon>{{sel.periodPill}}</a></sc-if></h2>
+      </div>
+      <sc-if value="{{stateRow}}">
+        <button type="button" class="table-mood-stamp" data-state="{{stateRow.current}}" aria-expanded="{{showMoodBar}}" onClick="{{toggleMoodPicker}}">
+          <hh-icon name="{{stateRow.icon}}" size="15"></hh-icon>
+          <strong>{{stateRow.stampLabel}}</strong>
+          <span class="table-stamp-caret" aria-hidden="true">{{moodCaret}}</span>
+        </button>
+      </sc-if>
+      <sc-if value="{{noStateRow}}">
+        <a class="app-text-button week-day-date-link" href="{{detailHref}}" aria-label="{{sel.dateLabel}}的记录">
+          <span>当天详情</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+        </a>
+      </sc-if>
     </header>
+    <sc-if value="{{stateRow}}">
+      <div class="state-row table-mood-bar" data-state="{{stateRow.current}}" data-open="{{showMoodBar}}">
+        <div class="state-row-options" role="group" aria-label="今天的感觉">
+          <sc-for list="{{stateRow.options}}" as="o">
+            <button type="button" data-custom="{{o.custom}}" aria-pressed="{{o.on}}" aria-label="{{o.label}}" title="{{o.label}}" onClick="{{o.pick}}"><hh-icon name="{{o.id}}" size="14"></hh-icon><span>{{o.label}}</span></button>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
     <sc-if value="{{selectedHasPlans}}">
       <div class="selected-plans">
         <sc-for list="{{selectedPlans}}" as="p">
@@ -162,26 +184,18 @@ a{color:#2A2633;text-decoration:none}a:hover{color:#000000}
     <sc-if value="{{returningEmpty}}">
       <p class="week-empty-note">{{sel.emptyNote}}</p>
       <journal-meal-slots date="{{navDate}}"></journal-meal-slots>
-      <sc-if value="{{stateRow}}">
-        <div class="state-row" data-state="{{stateRow.current}}">
-          <div class="state-row-head">
-            <span class="state-row-badge" aria-hidden="true"><hh-icon name="{{stateRow.icon}}" size="18"></hh-icon></span>
-            <span class="state-row-text"><strong>{{stateRow.title}}</strong><small>{{stateRow.note}}</small></span>
-          </div>
-          <div class="state-row-options" role="group" aria-label="今天的感觉">
-            <sc-for list="{{stateRow.options}}" as="o">
-              <button type="button" data-custom="{{o.custom}}" aria-pressed="{{o.on}}" aria-label="{{o.label}}" title="{{o.label}}" onClick="{{o.pick}}"><hh-icon name="{{o.id}}" size="18"></hh-icon><span>{{o.label}}</span></button>
-            </sc-for>
-          </div>
+      <div class="table-napkin">
+        <div class="table-napkin-foot">
+          <sc-if value="{{dayChips}}">
+            <div class="day-chips day-chips--napkin">
+              <sc-for list="{{dayChips}}" as="c">
+                <a class="day-chip" href="{{c.href}}" onClick="{{c.open}}" data-kind="{{c.kind}}"><span class="day-chip-icon"><hh-icon name="{{c.icon}}" size="13"></hh-icon></span><span><strong>{{c.value}}<small>{{c.unit}}</small></strong><em data-tone="{{c.tone}}">{{c.note}}</em></span></a>
+              </sc-for>
+            </div>
+          </sc-if>
+          <a class="table-detail-link" href="{{detailHref}}" aria-label="{{sel.dateLabel}}的记录">当天详情 <hh-icon name="right" size="13"></hh-icon></a>
         </div>
-      </sc-if>
-      <sc-if value="{{dayChips}}">
-        <div class="day-chips day-chips--footer">
-          <sc-for list="{{dayChips}}" as="c">
-            <a class="day-chip" href="{{c.href}}" onClick="{{c.open}}" data-kind="{{c.kind}}"><span class="day-chip-icon"><hh-icon name="{{c.icon}}" size="14"></hh-icon></span><span><strong>{{c.value}}<small>{{c.unit}}</small></strong><em data-tone="{{c.tone}}">{{c.note}}</em></span></a>
-          </sc-for>
-        </div>
-      </sc-if>
+      </div>
     </sc-if>
     <sc-if value="{{sel.hasMeals}}">
       <section class="week-board" data-view="{{boardView}}" aria-label="餐品贴纸">
@@ -264,22 +278,21 @@ a{color:#2A2633;text-decoration:none}a:hover{color:#000000}
           </section>
         </sc-if>
       </section>
-      <sc-if value="{{todayPulse}}">
-        <hh-today-pulse data-payload="{{todayPulse}}"></hh-today-pulse>
-      </sc-if>
-      <sc-if value="{{stateRow}}">
-        <div class="state-row" data-state="{{stateRow.current}}">
-          <div class="state-row-head">
-            <span class="state-row-badge" aria-hidden="true"><hh-icon name="{{stateRow.icon}}" size="18"></hh-icon></span>
-            <span class="state-row-text"><strong>{{stateRow.title}}</strong><small>{{stateRow.note}}</small></span>
-          </div>
-          <div class="state-row-options" role="group" aria-label="今天的感觉">
-            <sc-for list="{{stateRow.options}}" as="o">
-              <button type="button" data-custom="{{o.custom}}" aria-pressed="{{o.on}}" aria-label="{{o.label}}" title="{{o.label}}" onClick="{{o.pick}}"><hh-icon name="{{o.id}}" size="18"></hh-icon><span>{{o.label}}</span></button>
-            </sc-for>
-          </div>
+      <div class="table-napkin">
+        <sc-if value="{{todayPulse}}">
+          <hh-today-pulse data-payload="{{todayPulse}}"></hh-today-pulse>
+        </sc-if>
+        <div class="table-napkin-foot">
+          <sc-if value="{{dayChips}}">
+            <div class="day-chips day-chips--napkin">
+              <sc-for list="{{dayChips}}" as="c">
+                <a class="day-chip" href="{{c.href}}" onClick="{{c.open}}" data-kind="{{c.kind}}"><span class="day-chip-icon"><hh-icon name="{{c.icon}}" size="13"></hh-icon></span><span><strong>{{c.value}}<small>{{c.unit}}</small></strong><em data-tone="{{c.tone}}">{{c.note}}</em></span></a>
+              </sc-for>
+            </div>
+          </sc-if>
+          <a class="table-detail-link" href="{{detailHref}}" aria-label="{{sel.dateLabel}}的记录">当天详情 <hh-icon name="right" size="13"></hh-icon></a>
         </div>
-      </sc-if>
+      </div>
       <section class="week-nutrition-panel" data-food="{{foodSelected}}" data-open="{{nutritionOpen}}" aria-labelledby="week-nutrition-heading">
         <header class="week-nutrition-header">
           <h3 id="week-nutrition-heading">{{nutrition.title}}</h3>
@@ -333,13 +346,6 @@ a{color:#2A2633;text-decoration:none}a:hover{color:#000000}
           </button>
         </div>
       </section>
-      <sc-if value="{{dayChips}}">
-        <div class="day-chips day-chips--footer">
-          <sc-for list="{{dayChips}}" as="c">
-            <a class="day-chip" href="{{c.href}}" onClick="{{c.open}}" data-kind="{{c.kind}}"><span class="day-chip-icon"><hh-icon name="{{c.icon}}" size="14"></hh-icon></span><span><strong>{{c.value}}<small>{{c.unit}}</small></strong><em data-tone="{{c.tone}}">{{c.note}}</em></span></a>
-          </sc-for>
-        </div>
-      </sc-if>
     </sc-if>
   </section>
 
@@ -425,7 +431,7 @@ class Component extends DCLogic {
     const savedMessage = Journal.params.get("status") === "weighed"
       ? "已记下" + Journal.shortDate(date) + "的体重"
       : !saveEcho && Journal.params.get("saved") === "1" ? "已记到" + Journal.shortDate(date) : "";
-    this.state = { date, savedMessage, saveEcho, boardView: "all", foodKey: null, nutritionOpen: false, trendOpen: false };
+    this.state = { date, savedMessage, saveEcho, boardView: "all", foodKey: null, nutritionOpen: false, trendOpen: false, moodPickerOpen: false };
     if (savedMessage || saveEcho) history.replaceState(null, "", Journal.link("Main", date));
     window.addEventListener("journalchange", () => this.refresh());
     document.addEventListener("quickwalk", (event) => {
@@ -439,7 +445,7 @@ class Component extends DCLogic {
 
   select(date) {
     history.replaceState(null, "", Journal.link("Main", date));
-    this.setState({ date, savedMessage: "", saveEcho: null, foodKey: null });
+    this.setState({ date, savedMessage: "", saveEcho: null, foodKey: null, moodPickerOpen: false });
   }
 
   refresh(changes = {}) {
@@ -684,15 +690,19 @@ class Component extends DCLogic {
     const stateMeta = Journal.dayStateMeta(selected);
     const stateRow = canRecord ? {
       current: stateMeta ? stateMeta.tone : "none", icon: stateMeta ? stateMeta.icon : "light",
+      stampLabel: stateMeta ? stateMeta.label : current.today ? "今天感觉" : "这天感觉",
       title: stateMeta ? stateMeta.label : current.today ? "今天感觉怎么样" : "这天感觉怎么样",
       note: stateMeta ? (current.today ? "今天的感觉，点一下可改" : "这天的感觉，点一下可改") : "点一下就好",
       options: [
         ...Journal.states.map((item) => ({ ...item, custom: "false", on: item.id === stateId ? "true" : "false",
-          pick: () => { try { Journal.saveState(selected, item.id === stateId ? null : item.id); } catch {} this.refresh(); } })),
+          pick: () => { try { Journal.saveState(selected, item.id === stateId ? null : item.id); } catch {} this.setState({ moodPickerOpen: false }); } })),
         { id: customState ? customState.tone : "plus", label: customState ? customState.label : "自定义", custom: "true", on: customState ? "true" : "false",
-          pick: () => this.openSheet("customState") }
+          pick: () => { this.setState({ moodPickerOpen: false }); this.openSheet("customState"); } }
       ]
     } : null;
+    const tableState = stateMeta ? stateMeta.tone : "none";
+    const showMoodBar = Boolean(stateRow && (!stateMeta || this.state.moodPickerOpen)) ? "true" : "false";
+    const moodCaret = showMoodBar === "true" ? "▴" : "▾";
     const move = Journal.movementSummary(selected);
     const weightEntry = Journal.day(selected).weight;
     const prevWeight = weightEntry === null ? null : Journal.previousWeight(selected)?.weight ?? null;
@@ -809,7 +819,9 @@ class Component extends DCLogic {
     const mealClock = clockObj ? JSON.stringify(clockObj) : "";
 
     return {
-      navDate: selected, stateRow, dayChips, boardFeelings: boardFeelings.length ? boardFeelings : null,
+      navDate: selected, stateRow, noStateRow: !stateRow, tableState, showMoodBar, moodCaret,
+      toggleMoodPicker: () => this.setState({ moodPickerOpen: showMoodBar !== "true" }),
+      dayChips, boardFeelings: boardFeelings.length ? boardFeelings : null,
       todayPulse, mealClock, saveEcho: this.state.saveEcho,
       dismissEcho: () => this.setState({ saveEcho: null }),
       markLegend: markLegend.length ? markLegend : null,
@@ -867,8 +879,8 @@ class Component extends DCLogic {
       nextWeek: () => this.moveWeek(1),
       detailHref: Journal.link("Day", selected),
       sel: {
-        title: current.today ? "今日记录" : "当天记录",
-        dateLabel: Journal.shortDate(selected) + (current.today ? "" : " " + Journal.dayName(selected)),
+        title: current.today ? "今日餐桌" : "当天餐桌",
+        dateLabel: Journal.shortDate(selected) + " · " + Journal.dayName(selected),
         periodPill,
         hasMeals: entry.meals.length > 0,
         empty: entry.meals.length === 0,

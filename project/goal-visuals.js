@@ -513,42 +513,39 @@
         if (!d) { this.innerHTML = ""; return; }
 
         if (d.mode === "sugar") {
-          this.innerHTML = `<div class="gv-pulse" data-mode="sugar">
+          const waveSvg = d.isWarn
+            ? `<svg viewBox="0 0 96 26" class="gv-napkin-wave" aria-hidden="true"><path d="M2 19 C 16 19, 24 4, 38 5 C 52 6, 62 22, 78 21 C 86 20, 91 18, 94 18" fill="none" stroke="#F08AA8" stroke-width="2.4" stroke-linecap="round"/><circle cx="38" cy="5" r="3" fill="#F08AA8" stroke="#fff" stroke-width="1.5"/></svg>`
+            : `<svg viewBox="0 0 96 26" class="gv-napkin-wave" aria-hidden="true"><path d="M2 18 C 22 18, 34 10, 50 11 C 68 12, 80 16, 94 16" fill="none" stroke="#66BC8E" stroke-width="2.4" stroke-linecap="round"/><circle cx="50" cy="11" r="3" fill="#66BC8E" stroke="#fff" stroke-width="1.5"/></svg>`;
+          const statusText = d.isWarn
+            ? (d.refined > 0 ? `精制 ${d.refined} 份 · 走走` : "糖偏多 · 走 15 分")
+            : "平稳 · 0 精制";
+          this.innerHTML = `<div class="gv-pulse gv-pulse--napkin" data-mode="sugar">
             <div class="gv-pulse-top">
               <div>
-                <div class="gv-pulse-title">${ic("sugar", 16)}<span>今日控糖</span></div>
+                <div class="gv-pulse-title">${ic("sugar", 15)}<span>今日控糖</span><strong class="gv-inline-num">${d.sugarKnown ? esc(d.sugar) : "—"}<small> / 25g</small></strong></div>
                 <div class="gv-pulse-tray">${sugarTraySVG(0, d.sugar, d.isWarn)}</div>
               </div>
               <div class="gv-pulse-stat">
-                <strong>${d.sugarKnown ? esc(d.sugar) : "—"}<small>/25g</small></strong>
-                <span class="gv-mini-pill" data-tone="${d.refined > 0 ? "amber" : "mint"}">${ic("grain", 12)}<span>${d.refined > 0 ? `精制 ${d.refined} 份` : "0 精制"}</span></span>
+                ${waveSvg}
+                <span class="gv-napkin-status" data-warn="${d.isWarn}">${esc(statusText)}</span>
               </div>
             </div>
-            <div class="gv-divider gv-pulse-foot">
-              <span class="gv-pulse-tip">${ic(d.isWarn ? "fiber" : "light", 14)}<span>${esc(d.tip)}</span></span>
-              ${d.showWalkBtn
-                ? `<button type="button" class="gv-pulse-action" data-action="walk">${ic("walk", 13)}<span>走了 15 分</span></button>`
-                : `<a class="gv-pulse-action" href="${esc(Journal.link("Goal", d.date))}">目标对照 ${ic("right", 12)}</a>`}
-            </div>
+            ${d.showWalkBtn ? `<div class="gv-pulse-walk-row"><button type="button" class="gv-pulse-action" data-action="walk">${ic("walk", 13)}<span>饭后走了 15 分 +</span></button></div>` : ""}
           </div>`;
         } else if (d.mode === "antiInflammatory") {
           const leavesHtml = Array.from({ length: 5 }, (_, i) =>
-            `<span class="gv-leaf" data-on="${i < d.leaves}">${ic("fiber", 20)}</span>`
+            `<span class="gv-leaf" data-on="${i < d.leaves}">${ic("fiber", 19)}</span>`
           ).join("");
-          this.innerHTML = `<div class="gv-pulse" data-mode="antiInflammatory">
+          this.innerHTML = `<div class="gv-pulse gv-pulse--napkin" data-mode="antiInflammatory">
             <div class="gv-pulse-top">
               <div>
-                <div class="gv-pulse-title">${ic("fiber", 16)}<span>今日抗炎纤维</span></div>
+                <div class="gv-pulse-title">${ic("fiber", 15)}<span>今日抗炎</span><strong class="gv-inline-num">${d.fiber !== null ? esc(d.fiber) : "—"}<small> / 25g</small></strong></div>
                 <div class="gv-leaves">${leavesHtml}</div>
               </div>
               <div class="gv-pulse-stat">
-                <strong>${d.fiber !== null ? esc(d.fiber) : "—"}<small>/25g</small></strong>
                 <span class="gv-mini-pill" data-tone="mint">蔬果 ${d.vegMeals} 餐</span>
+                <span class="gv-napkin-status" data-warn="false">${esc(d.tip)}</span>
               </div>
-            </div>
-            <div class="gv-divider gv-pulse-foot">
-              <span class="gv-pulse-tip">${ic("fiber", 14)}<span>${esc(d.tip)}</span></span>
-              <a class="gv-pulse-action" href="${esc(Journal.link("Goal", d.date))}">目标对照 ${ic("right", 12)}</a>
             </div>
           </div>`;
         } else {
@@ -564,10 +561,10 @@
                 <text x="23" y="27" text-anchor="middle" font-size="11" font-weight="800" fill="#262421">${d.pct}%</text>
               </svg>`
             : `<div class="gv-pulse-stat"><strong>${d.pro !== null ? esc(d.pro) + "g" : esc(d.kcal)}</strong><span class="gv-mini-pill" data-tone="violet">${d.pro !== null ? "今日蛋白" : "kcal"}</span></div>`;
-          this.innerHTML = `<div class="gv-pulse" data-mode="basic">
+          this.innerHTML = `<div class="gv-pulse gv-pulse--napkin" data-mode="basic">
             <div class="gv-pulse-top">
               <div class="gv-pulse-rhythm">
-                <div class="gv-pulse-title">${ic("light", 16)}<span>今日三餐节奏</span></div>
+                <div class="gv-pulse-title">${ic("light", 15)}<span>今日三餐节奏</span></div>
                 <div class="gv-slots">${slotsHtml}</div>
               </div>
               ${ringHtml}

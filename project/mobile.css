@@ -2743,3 +2743,187 @@ hh-meal-feedback, hh-today-pulse, hh-goal-matrix, hh-meal-clock { display: block
   .gv-mx-dot { width: 28px; height: 28px; }
   .gv-donuts { grid-template-columns: 1fr; }
 }
+
+
+/* ---------- Mood-Bathed 「今日餐桌」 Card (scoped exclusively to .table-sheet) ---------- */
+.week-day-record.table-sheet {
+  position: relative;
+  overflow: hidden;
+  border-radius: 30px;
+  padding: 16px 16px 14px;
+  background: #FFFFFF;
+  box-shadow: 0 14px 36px rgba(56, 46, 36, .062), 0 2px 6px rgba(56, 46, 36, .025);
+}
+.table-aura {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  transition: background .35s ease;
+  background: radial-gradient(ellipse 80% 60% at 86% 6%, rgba(244, 214, 136, .14), transparent 68%);
+}
+.table-sheet[data-state="light"] .table-aura {
+  background:
+    radial-gradient(ellipse 85% 65% at 85% 6%, rgba(124, 201, 160, .24), transparent 68%),
+    radial-gradient(ellipse 70% 55% at 12% 72%, rgba(244, 214, 136, .14), transparent 68%);
+}
+.table-sheet[data-state="spirit"] .table-aura {
+  background:
+    radial-gradient(ellipse 85% 65% at 85% 6%, rgba(244, 196, 92, .26), transparent 68%),
+    radial-gradient(ellipse 70% 55% at 12% 72%, rgba(124, 201, 160, .14), transparent 68%);
+}
+.table-sheet[data-state="sleepy"] .table-aura {
+  background:
+    radial-gradient(ellipse 85% 65% at 85% 6%, rgba(156, 140, 230, .24), transparent 68%),
+    radial-gradient(ellipse 70% 55% at 12% 72%, rgba(240, 138, 168, .13), transparent 68%);
+}
+.table-sheet[data-state="puffy"] .table-aura {
+  background: radial-gradient(ellipse 85% 65% at 85% 6%, rgba(126, 178, 230, .24), transparent 68%);
+}
+.table-sheet[data-state="ok"] .table-aura {
+  background: radial-gradient(ellipse 85% 65% at 85% 6%, rgba(196, 190, 180, .18), transparent 68%);
+}
+.table-sheet > :not(.table-aura) { position: relative; z-index: 1; }
+
+.table-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.table-head-left { display: grid; gap: 1px; min-width: 0; }
+.table-date-sub { font: 700 11.5px/1.2 var(--hh-num); color: #8E8794; }
+.table-sheet-head h2 { margin: 0; font-size: 19px; line-height: 1.2; }
+
+.table-mood-stamp {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .92);
+  color: var(--hh-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(48, 39, 28, .08);
+  cursor: pointer;
+}
+.table-mood-stamp[aria-expanded="true"] { box-shadow: 0 0 0 2px rgba(122, 102, 224, .32), 0 4px 12px rgba(48, 39, 28, .08); }
+.table-stamp-caret { font-size: 11px; color: #8E8794; margin-left: 1px; }
+
+/* Compact inline 1-row mood bar (replaces bulky 2x3 gray box) */
+.week-day-record .table-mood-bar {
+  margin-top: 8px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .86);
+  box-shadow: 0 3px 10px rgba(48, 39, 28, .06);
+}
+.week-day-record .table-mood-bar[data-open="false"] { display: none; }
+.week-day-record .table-mood-bar .state-row-options {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+  width: 100%;
+}
+.week-day-record .table-mood-bar .state-row-options button {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: auto;
+  min-height: 42px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #5C5668;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.week-day-record .table-mood-bar .state-row-options button hh-icon { width: 16px; height: 16px; background: transparent; box-shadow: none; }
+.week-day-record .table-mood-bar .state-row-options button[aria-pressed="true"] {
+  background: #EFEBFB;
+  color: #5B48B8;
+  font-weight: 800;
+}
+.week-day-record .table-mood-bar .state-row-options button[data-custom="true"] { color: #5B48B8; }
+
+/* Stitched Napkin Footer */
+.table-napkin {
+  margin: 8px -16px -14px;
+  padding: 13px 16px 14px;
+  border-top: 1.5px dashed rgba(140, 128, 114, .24);
+  background: rgba(255, 255, 255, .66);
+  display: grid;
+  gap: 11px;
+}
+.gv-pulse.gv-pulse--napkin {
+  margin-top: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  gap: 8px;
+}
+.gv-inline-num {
+  margin-left: 4px;
+  font: 800 13.5px/1 var(--hh-num);
+  color: #25222C;
+}
+.gv-inline-num small { font-size: 11px; font-weight: 700; color: #8C847A; }
+.gv-napkin-wave { display: block; width: 90px; height: 24px; margin-left: auto; }
+.gv-napkin-status { font-size: 11px; font-weight: 800; color: #2D7D54; }
+.gv-napkin-status[data-warn="true"] { color: #674AC9; }
+.gv-pulse-walk-row { display: flex; justify-content: flex-start; }
+
+.table-napkin-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.day-chips--napkin {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  flex-wrap: wrap;
+}
+.day-chips--napkin .day-chip {
+  flex: none;
+  min-height: 32px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .94);
+  box-shadow: 0 3px 8px rgba(48, 39, 28, .06);
+  gap: 5px;
+}
+.day-chips--napkin .day-chip-icon { width: 20px; height: 20px; border-radius: 50%; }
+.day-chips--napkin .day-chip > span:last-child { display: inline-flex; align-items: baseline; gap: 3px; }
+.day-chips--napkin .day-chip strong { font-size: 12px; }
+.day-chips--napkin .day-chip em { font-size: 11px; }
+.table-detail-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 800;
+  color: #7A66E0 !important;
+  white-space: nowrap;
+}
+.table-sheet .week-nutrition-panel { margin-top: 20px; }
+
+@media (max-width: 359px) {
+  .gv-napkin-wave { width: 74px; }
+  .week-day-record .table-mood-bar .state-row-options button { font-size: 9.5px; }
+}
