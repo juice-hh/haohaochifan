@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261204-5">
+<link rel="stylesheet" href="./mobile.css?v=20261204-6">
 <title>好好吃饭 周视图</title>
 <script src="./support.js?v=20261125"></script>
 <script src="./journal.js?v=20261203-3"></script>
@@ -189,7 +189,7 @@ a{color:#2A2633;text-decoration:none}a:hover{color:#000000}
           <sc-if value="{{dayChips}}">
             <div class="day-chips day-chips--napkin">
               <sc-for list="{{dayChips}}" as="c">
-                <a class="day-chip" href="{{c.href}}" onClick="{{c.open}}" data-kind="{{c.kind}}"><span class="day-chip-icon"><hh-icon name="{{c.icon}}" size="13"></hh-icon></span><span><strong>{{c.value}}<small>{{c.unit}}</small></strong><em data-tone="{{c.tone}}">{{c.note}}</em></span></a>
+                <a class="day-chip" href="{{c.href}}" onClick="{{c.open}}" data-kind="{{c.kind}}" data-empty="{{c.empty}}"><span class="day-chip-icon"><hh-icon name="{{c.icon}}" size="14"></hh-icon></span><sc-if value="{{c.hasValue}}"><span><strong>{{c.value}}<small>{{c.unit}}</small></strong><em data-tone="{{c.tone}}">{{c.note}}</em></span></sc-if><sc-if value="{{c.isEmpty}}"><span class="day-chip-label">{{c.note}}</span><span class="day-chip-plus" aria-hidden="true"><hh-icon name="plus" size="10"></hh-icon></span></sc-if></a>
               </sc-for>
             </div>
           </sc-if>
@@ -286,7 +286,7 @@ a{color:#2A2633;text-decoration:none}a:hover{color:#000000}
           <sc-if value="{{dayChips}}">
             <div class="day-chips day-chips--napkin">
               <sc-for list="{{dayChips}}" as="c">
-                <a class="day-chip" href="{{c.href}}" onClick="{{c.open}}" data-kind="{{c.kind}}"><span class="day-chip-icon"><hh-icon name="{{c.icon}}" size="13"></hh-icon></span><span><strong>{{c.value}}<small>{{c.unit}}</small></strong><em data-tone="{{c.tone}}">{{c.note}}</em></span></a>
+                <a class="day-chip" href="{{c.href}}" onClick="{{c.open}}" data-kind="{{c.kind}}" data-empty="{{c.empty}}"><span class="day-chip-icon"><hh-icon name="{{c.icon}}" size="14"></hh-icon></span><sc-if value="{{c.hasValue}}"><span><strong>{{c.value}}<small>{{c.unit}}</small></strong><em data-tone="{{c.tone}}">{{c.note}}</em></span></sc-if><sc-if value="{{c.isEmpty}}"><span class="day-chip-label">{{c.note}}</span><span class="day-chip-plus" aria-hidden="true"><hh-icon name="plus" size="10"></hh-icon></span></sc-if></a>
               </sc-for>
             </div>
           </sc-if>
@@ -707,10 +707,12 @@ class Component extends DCLogic {
     const weightEntry = Journal.day(selected).weight;
     const prevWeight = weightEntry === null ? null : Journal.previousWeight(selected)?.weight ?? null;
     const dayChips = canRecord ? [
-      { kind: "move", icon: move.strengthCount ? "dumbbell" : "walk", value: move.total ? String(move.total) : "记", unit: move.total ? "分" : "",
+      { kind: "move", icon: move.strengthCount ? "dumbbell" : "walk", value: move.total ? String(move.total) : "", unit: move.total ? "分" : "",
+        hasValue: move.total > 0, isEmpty: !move.total, empty: String(!move.total),
         note: move.total ? (move.strengthCount ? "含力量" : "运动") : "运动", tone: "plain", href: "#exercise",
         open: (event) => { event.preventDefault(); this.openSheet("exercise"); } },
-      { kind: "weight", icon: "weight", value: weightEntry === null ? "记" : Journal.formatWeight(weightEntry), unit: "",
+      { kind: "weight", icon: "weight", value: weightEntry === null ? "" : Journal.formatWeight(weightEntry), unit: "",
+        hasValue: weightEntry !== null, isEmpty: weightEntry === null, empty: String(weightEntry === null),
         note: weightEntry === null ? "体重" : prevWeight === null ? "体重" : (weightEntry <= prevWeight ? "−" : "+") + Journal.formatWeight(Math.abs(weightEntry - prevWeight)),
         tone: weightEntry !== null && prevWeight !== null && weightEntry < prevWeight ? "good" : "plain",
         href: Journal.link("Weigh", selected, { returnTo: "Main" }), open: null }
