@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261203-3">
-<link rel="stylesheet" href="./album.css?v=20261203-3">
+<link rel="stylesheet" href="./mobile.css?v=20261204-1">
+<link rel="stylesheet" href="./album.css?v=20261204-1">
 <title>好好吃饭 饭相册</title>
 <script src="./support.js?v=20261125"></script>
 <script src="./journal.js?v=20261203-3"></script>
@@ -58,7 +58,7 @@ a{color:#2A2633;text-decoration:none}
       <div class="album-weekdays" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
       <div class="album-cal">
         <sc-for list="{{cells}}" as="c">
-          <div class="calendar-cell album-day" data-selected="{{c.selected}}" data-state="{{c.state}}" data-empty="{{c.empty}}" data-today="{{c.today}}">
+          <div class="calendar-cell album-day" data-selected="{{c.selected}}" data-state="{{c.state}}" data-empty="{{c.empty}}" data-today="{{c.today}}" data-has-photo="{{c.hasPhoto}}">
             <sc-if value="{{c.date}}">
               <span class="album-day-face" aria-hidden="true">
                 <b>{{c.day}}</b>
@@ -310,7 +310,7 @@ class Component extends DCLogic {
       cellStickersByDate.set(date, withSticker);
       const shown = withSticker.slice(-2).map((food, j, list) => ({ ...food,
         style: "--j:" + (list.length - 1 - j) + ";--tilt:" + (list.length - 1 - j ? 10 : 0) + "deg" }));
-      const photo = !shown.length && entry.meals.length ? Journal.photoFor(entry.meals.at(-1)) : "";
+      const photo = entry.meals.map((meal) => Journal.photoFor(meal)).filter(Boolean).at(-1) ?? "";
       const refined = groups.some((group) => group.foods.some((food) => food.refinedCarb)) || entry.meals.some((meal) => !meal.foods?.length && NutritionVisual.isRefinedCarb({ name: meal.name }));
       const plans = Journal.plansOn(date);
       const label = Journal.shortDate(date);
@@ -318,7 +318,7 @@ class Component extends DCLogic {
       const stateLabel = stateMeta ? stateMeta.label : "";
       const isSelected = planning ? date === this.date : date === activeDate;
       cells.push({
-        date, day: i + 1, stickers: shown, photo, plans,
+        date, day: i + 1, stickers: photo ? [] : shown, photo, hasPhoto: String(Boolean(photo)), plans,
         state: state ?? "none", stateDot: Boolean(state), empty: String(!entry.meals.length && !state), today: String(date === Journal.today),
         period: Journal.periodEnabled() && !!Journal.periodOn(date), refined,
         selected: String(isSelected),

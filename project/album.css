@@ -191,7 +191,14 @@
 .album-day-dot[data-state="sleepy"] { background: #8B6EEB; }
 .album-day-dot[data-state="puffy"] { background: #649BD8; }
 .album-month--open .album-day-sticker { top: auto; bottom: 2px; left: 54%; width: calc(30px - var(--j) * 5px); transform: translateX(calc(-50% + var(--j) * 7px)) rotate(var(--tilt)); }
-.album-month--open .album-day-photo { top: auto; bottom: 3px; left: 54%; width: 28px; height: 28px; margin-left: -14px; }
+.album-month--open .album-day-photo { top: 0; left: 0; margin: 0; width: 100%; height: 100%; border: 0; border-radius: inherit; object-fit: cover; z-index: 1; }
+.album-month--open .album-day[data-has-photo="true"] .album-day-face b {
+  top: 4px; left: 4px; padding: 1.5px 5px; border-radius: 999px;
+  background: rgba(255, 255, 255, .86); color: #262421;
+  box-shadow: 0 1px 4px rgba(38, 36, 33, .14);
+}
+.album-month--open .album-day[data-has-photo="true"][data-selected="true"] .album-day-face b { background: var(--hh-purple); color: #fff; }
+.album-month--open .album-day[data-has-photo="true"] .album-day-dot { width: 6px; height: 6px; box-shadow: 0 0 0 1.6px rgba(255, 255, 255, .95); }
 .album-month--open .album-day-period { top: auto; bottom: 3px; left: 4px; right: auto; }
 
 /* Inline Day Quick-Peek Ribbon */

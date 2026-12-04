@@ -911,6 +911,7 @@ journal-meal-slots {
 
 .meal-slot {
   display: grid;
+  width: 100%;
   justify-items: center;
   gap: 8px;
   min-height: 90px;
@@ -2100,6 +2101,9 @@ html:has(.screen--tabs), html:has(.day-screen) { scroll-padding-bottom: calc(110
 .state-row-options button { width: 30px; }
 .state-row-options button hh-icon { width: 24px; height: 24px; }
 .week-board[data-view="all"] .week-board-stickers { height: 280px; }
+.week-board[data-view="all"] .week-board-stickers:not(:has(.week-board-sticker:nth-child(4))) { height: 158px; }
+.week-board[data-view="all"] .week-board-stickers:has(.week-board-sticker:nth-child(7)) { height: 540px; }
+.week-board[data-view="all"] .week-board-sticker:only-child { left: 50%; transform: translateX(-50%); top: 10px; }
 .week-board[data-view="all"] .week-board-art { width: calc(var(--board-art-size) * .82); }
 .week-calendar { padding-bottom: 0; }
 .week-strip .week-calendar-day { height: 176px; }
