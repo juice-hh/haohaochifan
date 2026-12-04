@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261204-4">
+<link rel="stylesheet" href="./mobile.css?v=20261204-5">
 <title>好好吃饭 周视图</title>
 <script src="./support.js?v=20261125"></script>
 <script src="./journal.js?v=20261203-3"></script>
@@ -465,15 +465,15 @@ class Component extends DCLogic {
     this.select(date);
   }
 
-  // Scatter map from the design: left column biggest, a small one tucked beside it, then a second row.
+  // Scatter map from the design: balanced organic triangle for 1-3 stickers, two rows for 4-6.
   boardSpot(index, count, energy) {
     const spots = [
-      { x: 4, y: 4, s: 92 }, { x: 37, y: 16, s: 64 }, { x: 64, y: 6, s: 96 },
-      { x: 8, y: 52, s: 96 }, { x: 44, y: 58, s: 60 }, { x: 70, y: 56, s: 70 }
+      { x: 4, y: 8, s: 90 }, { x: 35, y: 28, s: 82 }, { x: 64, y: 2, s: 94 },
+      { x: 6, y: 54, s: 90 }, { x: 40, y: 60, s: 78 }, { x: 68, y: 54, s: 82 }
     ];
     const spot = spots[index % spots.length];
     const row = Math.floor(index / spots.length);
-    const size = Math.round(spot.s * (energy >= 400 ? 1.05 : energy !== null && energy < 100 ? 0.82 : 1));
+    const size = Math.round(spot.s * (energy >= 400 ? 1.06 : energy !== null && energy < 100 ? 0.92 : 1));
     return `--bx:${spot.x}%;--by:${spot.y + row * 92}%;--board-art-size:${size}px;`;
   }
 

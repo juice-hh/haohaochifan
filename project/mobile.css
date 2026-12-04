@@ -2943,3 +2943,37 @@ hh-meal-feedback, hh-today-pulse, hh-goal-matrix, hh-meal-clock { display: block
   .week-stack-item, .week-stack-item food-sticker { width: 34px; }
   .week-stack-item { top: calc(var(--i) * 8px); }
 }
+
+
+/* Transparent sticker stage inside .table-sheet (no inner gray box, no double dashed line, full-size stickers) */
+.table-sheet .week-board {
+  margin-top: 2px;
+  padding: 0 2px 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.table-sheet .week-board[data-view="all"] .week-board-stickers:not(:has(.week-board-sticker:nth-child(4))) {
+  height: 186px;
+}
+.table-sheet .week-board[data-view="all"] .week-board-art {
+  width: var(--board-art-size);
+}
+.table-sheet .week-board .board-feelings {
+  border-top: 0;
+  margin-top: 0;
+  padding: 0 2px 4px;
+}
+.table-sheet .week-board-switch {
+  margin: -2px -2px 0 0;
+  opacity: .72;
+}
+.table-sheet .week-board-switch button {
+  width: 34px;
+  min-height: 34px;
+}
+@media (max-width: 359px) {
+  .table-sheet .week-board[data-view="all"] .week-board-art {
+    width: calc(var(--board-art-size) * .88);
+  }
+}
