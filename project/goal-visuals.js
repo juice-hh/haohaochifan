@@ -513,7 +513,6 @@
         if (!d) { this.innerHTML = ""; return; }
 
         if (d.mode === "sugar") {
-          const pct = d.sugarKnown ? Math.min(96, Math.max(4, Math.round((d.sugar / 25) * 100))) : 6;
           this.innerHTML = `<div class="gv-pulse" data-mode="sugar">
             <div class="gv-pulse-top">
               <div>
@@ -525,7 +524,6 @@
                 <span class="gv-mini-pill" data-tone="${d.refined > 0 ? "amber" : "mint"}">${ic("grain", 12)}<span>${d.refined > 0 ? `精制 ${d.refined} 份` : "0 精制"}</span></span>
               </div>
             </div>
-            <div class="gv-grad-track" role="presentation"><span class="gv-grad-thumb" style="left:${pct}%"></span></div>
             <div class="gv-divider gv-pulse-foot">
               <span class="gv-pulse-tip">${ic(d.isWarn ? "fiber" : "light", 14)}<span>${esc(d.tip)}</span></span>
               ${d.showWalkBtn
@@ -537,7 +535,6 @@
           const leavesHtml = Array.from({ length: 5 }, (_, i) =>
             `<span class="gv-leaf" data-on="${i < d.leaves}">${ic("fiber", 20)}</span>`
           ).join("");
-          const pct = d.fiber !== null ? Math.min(96, Math.max(6, Math.round((d.fiber / 25) * 100))) : Math.min(90, Math.max(8, d.vegMeals * 35));
           this.innerHTML = `<div class="gv-pulse" data-mode="antiInflammatory">
             <div class="gv-pulse-top">
               <div>
@@ -549,7 +546,6 @@
                 <span class="gv-mini-pill" data-tone="mint">蔬果 ${d.vegMeals} 餐</span>
               </div>
             </div>
-            <div class="gv-grad-track" data-tone="fiber" role="presentation"><span class="gv-grad-thumb" style="left:${pct}%"></span></div>
             <div class="gv-divider gv-pulse-foot">
               <span class="gv-pulse-tip">${ic("fiber", 14)}<span>${esc(d.tip)}</span></span>
               <a class="gv-pulse-action" href="${esc(Journal.link("Goal", d.date))}">目标对照 ${ic("right", 12)}</a>
