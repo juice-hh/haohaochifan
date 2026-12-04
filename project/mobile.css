@@ -2927,3 +2927,19 @@ hh-meal-feedback, hh-today-pulse, hh-goal-matrix, hh-meal-clock { display: block
   .gv-napkin-wave { width: 74px; }
   .week-day-record .table-mood-bar .state-row-options button { font-size: 9.5px; }
 }
+
+
+/* Compact top week calendar strip & tighter sticker stack */
+.week-strip .week-calendar-day {
+  grid-template-rows: 22px 58px 12px auto auto;
+  row-gap: 2px;
+  padding: 6px 0 8px;
+}
+.week-stack { height: 58px; }
+.week-stack-item { top: calc(var(--i) * 9px); width: 38px; }
+.week-stack-item food-sticker { width: 38px; }
+.week-stack .week-thumb[data-has-photo="true"] { top: 8px; width: 36px; height: 36px; }
+@media (max-width: 374px) {
+  .week-stack-item, .week-stack-item food-sticker { width: 34px; }
+  .week-stack-item { top: calc(var(--i) * 8px); }
+}
