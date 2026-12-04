@@ -26,6 +26,7 @@ const addDays=(date,n)=>{const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getU
    // 本周: state, refined-carb and sugar marks, dish tip, exercise sheet, feelings.
    await p.reload();
    const card=p.locator('.week-day-record');
+   await card.locator('.table-mood-stamp').click();
    await card.getByRole('button',{name:'轻盈',exact:true}).click();
    assert.equal(await p.locator('.state-row').getAttribute('data-state'),'light');
    assert.equal(await p.locator('.week-calendar-day[aria-pressed="true"]').getAttribute('data-state'),'light');

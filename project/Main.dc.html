@@ -701,7 +701,7 @@ class Component extends DCLogic {
       ]
     } : null;
     const tableState = stateMeta ? stateMeta.tone : "none";
-    const showMoodBar = Boolean(stateRow && (!stateMeta || this.state.moodPickerOpen)) ? "true" : "false";
+    const showMoodBar = Boolean(stateRow && this.state.moodPickerOpen) ? "true" : "false";
     const moodCaret = showMoodBar === "true" ? "▴" : "▾";
     const move = Journal.movementSummary(selected);
     const weightEntry = Journal.day(selected).weight;
