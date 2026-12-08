@@ -7,86 +7,32 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261204-1">
-<title>好好吃饭 早上称重</title>
+<link rel="stylesheet" href="./mobile.css?v=20261208-1">
+<title>好好吃饭 记录体重</title>
 <script src="./support.js?v=20261125"></script>
 <script src="./journal.js?v=20261203-3"></script>
 <script src="./interactions.js?v=20261125"></script>
+<script src="./app-icons.js?v=20261202-1"></script>
+<script src="./record-sheets.js?v=20261208-1"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
 <style>
-body{margin:0}
-a{color:#6F6A78;text-decoration:none}a:hover{color:#2A2633}
-.weight-field{display:flex;align-items:baseline;justify-content:center;gap:6px;border-radius:12px;cursor:text}
-.weight-field:focus-within{outline:2px solid #C9BFF5;outline-offset:5px}
-.weight-input{box-sizing:content-box;padding:0;border:0;background:transparent;color:#7A66E0;font:inherit;font-size:80px;font-weight:900;letter-spacing:-1px;line-height:1;text-align:center;outline:none}
+body{margin:0;background:#F3F2EF}
+a{color:#6F6A78;text-decoration:none}
 </style>
 </helmet>
-<div class="screen screen--flow" style="background: #F3F2EF; color: #2A2633; font-family: -apple-system, system-ui, 'PingFang SC', sans-serif; display: flex; flex-direction: column; gap: 12px">
-  <header class="app-toolbar">
-    <a class="app-icon-button" href="{{backHref}}" aria-label="关闭">
+<div class="screen screen--weigh-host">
+  <header class="app-toolbar" style="padding: 14px 18px 0">
+    <a class="app-icon-button" href="{{backHref}}" aria-label="返回">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
     </a>
     <h1 class="page-title">{{title}}</h1>
   </header>
-
-  <p class="page-header-note page-subtitle">{{dateLabel}}</p>
-
-  <div style="background: #FFFFFF; border-radius: 32px; padding: 26px 20px 22px; box-shadow: 0 10px 30px rgba(90, 70, 160, 0.06); display: flex; flex-direction: column; align-items: center; gap: 18px">
-    <label class="weight-field">
-      <input id="weight-input" class="weight-input" type="text" inputmode="decimal" enterkeyhint="done" maxlength="7" placeholder="—" autocomplete="off" spellcheck="false" aria-label="体重（公斤）" aria-invalid="{{invalid}}" aria-describedby="weight-error" value="{{draft}}" style="{{weightWidth}}" onInput="{{typeWeight}}" onBlur="{{commitWeight}}" onKeyDown="{{finishTyping}}">
-      <span style="font-size: 24px; font-weight: 800">kg</span>
-    </label>
-    <span class="weight-input-hint">点击数字输入体重</span>
-    <div style="display: flex; align-items: center; gap: 10px; width: 100%">
-      <button onClick="{{minus}}" aria-label="减 0.1" aria-disabled="{{noWeight}}" style="width: 48px; height: 48px; border-radius: 24px; border: none; background: #F3F2EF; color: #2A2633; display: flex; align-items: center; justify-content: center; padding: 0; flex-shrink: 0">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"></path></svg>
-      </button>
-      <div style="position: relative; flex-grow: 1; height: 48px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; gap: 6px">
-        <sc-for list="{{ticks}}" as="t" hint-placeholder-count="25">
-          <div style="{{t.style}}"></div>
-        </sc-for>
-        <div style="position: absolute; left: 50%; bottom: 0; width: 4px; height: 42px; margin-left: -2px; border-radius: 2px; background: #7A66E0"></div>
-      </div>
-      <button onClick="{{plus}}" aria-label="加 0.1" aria-disabled="{{noWeight}}" style="width: 48px; height: 48px; border-radius: 24px; border: none; background: #F3F2EF; color: #2A2633; display: flex; align-items: center; justify-content: center; padding: 0; flex-shrink: 0">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12"></path></svg>
-      </button>
-    </div>
-    <span id="weight-error" aria-live="polite" style="{{errorStyle}}">{{error}}</span>
-  </div>
-
-  <div style="background: #FFFFFF; border-radius: 32px; padding: 18px 20px; box-shadow: 0 10px 30px rgba(90, 70, 160, 0.06); display: flex; align-items: center; gap: 14px">
-    <div style="position: relative; width: 104px; height: 96px; flex-shrink: 0">
-      <sc-for list="{{pile}}" as="p" hint-placeholder-count="5">
-        <div style="{{p.style}}"></div>
-      </sc-for>
-    </div>
-    <div style="display: flex; flex-direction: column; gap: 6px; flex-grow: 1">
-      <span style="font-size: 16px; font-weight: 900">{{comparisonTitle}}</span>
-      <span style="font-size: 13px; font-weight: 600; color: #6F6A78">{{comparisonText}}</span>
-      <sc-if value="{{deltaStr}}">
-        <span style="align-self: flex-start; font-size: 15px; font-weight: 900; padding: 8px 12px; border-radius: 14px; background: #ECE8FB; color: #5B48B8">{{deltaStr}}</span>
-      </sc-if>
-    </div>
-  </div>
-  <span style="font-size: 12px; font-weight: 600; color: #6F6A78; text-align: center">{{saveHint}}</span>
-
-  <div class="record-actions">
-
-  <button type="button" onClick="{{saveWeight}}" style="height: 54px; flex-shrink: 0; border: 0; font-family: inherit; cursor: pointer; border-radius: 999px; background: #7A66E0; color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; font-weight: 800; box-shadow: 0 10px 22px rgba(122, 102, 224, 0.3)">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
-    记下
-  </button>
-  </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
-const { min: minWeight, max: maxWeight } = Journal.weightLimits;
-const { parseWeight, formatWeight } = Journal;
-const adjustment = 10; // 0.1 kg
-
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -95,30 +41,8 @@ class Component extends DCLogic {
     this.fromDay = Journal.params.get("from") === "day";
     this.returnPage = Journal.params.get("returnTo") === "Goal" ? "Goal" : "Main";
     this.via = Journal.params.get("via") === "album" ? "album" : "week";
-    this.previous = Journal.previousWeight(this.date);
-    const w = Journal.savedWeight(this.date);
-    this.state = { w, draft: w === null ? "" : formatWeight(w), error: "" };
-    JournalUI.guardNavigation(() => this.state.draft.trim() !== "" ? parseWeight(this.state.draft) === null || parseWeight(this.state.draft) !== w : w !== null);
-  }
-
-  typeWeight(draft) {
-    this.setState({ draft, w: parseWeight(draft) ?? this.state.w, error: "" });
-  }
-
-  commitWeight() {
-    const w = parseWeight(this.state.draft);
-    if (w === null) {
-      this.setState({ error: "请输入 0.1 到 500 公斤之间的体重。" });
-      return false;
-    }
-    this.setState({ w, draft: formatWeight(w), error: "" });
-    return true;
-  }
-
-  adjustWeight(step) {
-    if (parseWeight(this.state.draft) === null) return;
-    const w = Math.min(maxWeight, Math.max(minWeight, this.state.w + step));
-    this.setState({ w, draft: formatWeight(w), error: "" });
+    this.opened = false;
+    setTimeout(() => this.launchSheet(), 0);
   }
 
   backHref(status) {
@@ -128,66 +52,17 @@ class Component extends DCLogic {
     });
   }
 
-  saveWeight() {
-    if (!this.commitWeight()) {
-      document.getElementById("weight-input").focus();
-      return;
-    }
-    try {
-      Journal.saveWeight(this.date, this.state.w);
-      location.replace(this.backHref("weighed"));
-    } catch {
-      this.setState({ error: "暂时没能保存体重，请重试。" });
-    }
+  async launchSheet() {
+    if (this.opened) return;
+    this.opened = true;
+    const saved = await RecordSheets.weight(this.date);
+    location.replace(this.backHref(saved ? "weighed" : ""));
   }
 
   renderVals() {
-    var w = this.state.w;
-    var ticks = [];
-    for (var i = -12; i <= 12; i++) {
-      var major = (Math.floor(w / adjustment) + i) % 5 === 0;
-      ticks.push({ style: 'width: 3px; flex-shrink: 0; border-radius: 2px; height: ' + (major ? 28 : 14) + 'px; background: ' + (major ? '#C9BFF5' : '#E4DFF5') });
-    }
-    var tints = ['#FFEADB', '#FDE6F0', '#FFF4C9', '#E3F6E2', '#E1EEFF'];
-    var spots = [[8, 30, -10], [40, 24, 8], [20, 8, 4], [48, 2, -6], [28, 40, 12]];
-    var pile = tints.map(function (c, j) {
-      var p = spots[j];
-      return { style: 'position: absolute; left: ' + p[0] + 'px; top: ' + p[1] + 'px; width: 52px; height: 52px; box-sizing: border-box; border-radius: 14px; border: 3px solid #FFFFFF; background: ' + c + '; transform: rotate(' + p[2] + 'deg); box-shadow: 0 5px 12px rgba(90, 70, 160, 0.14)' };
-    });
-    const { draft, error } = this.state;
-    const typed = parseWeight(draft);
-    const previous = this.previous;
-    const change = previous && typed !== null ? typed - previous.weight : null;
-    const dateLabel = Journal.shortDate(this.date);
-    const width = Math.max(3.5, Math.min(5.3, draft.length - (/[.,]/.test(draft) ? 0.5 : 0)));
     return {
-      draft, error, invalid: Boolean(error),
-      dateLabel: dateLabel + " " + Journal.dayName(this.date),
       title: this.date === Journal.today ? "记录体重" : "补记体重",
-      backHref: this.backHref(),
-      noWeight: typed === null,
-      comparisonTitle: previous ? "上次记录" : "体重记录",
-      comparisonText: previous
-        ? Journal.shortDate(previous.date) + " " + formatWeight(previous.weight) + " kg"
-        : "保存后可以在周记里查看",
-      saveHint: "体重会记到" + dateLabel + "，同一天再次保存可修正",
-      weightWidth: "width: " + width + "ch",
-      errorStyle: error ? "font-size: 13px; font-weight: 700; color: #B63843" : "display: none",
-      typeWeight: (event) => this.typeWeight(event.target.value),
-      commitWeight: () => this.commitWeight(),
-      finishTyping: (event) => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          event.target.blur();
-        }
-      },
-      saveWeight: () => this.saveWeight(),
-      ticks: ticks,
-      pile: pile,
-      deltaStr: change === null ? "" : change === 0 ? "持平"
-        : (change > 0 ? "↑" : "↓") + formatWeight(Math.abs(change)) + " kg",
-      minus: () => this.adjustWeight(-adjustment),
-      plus: () => this.adjustWeight(adjustment)
+      backHref: this.backHref()
     };
   }
 }

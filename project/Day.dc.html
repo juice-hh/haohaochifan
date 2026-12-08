@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261204-1">
+<link rel="stylesheet" href="./mobile.css?v=20261208-1">
 <link rel="stylesheet" href="./day.css?v=20261201-1">
 <title>好好吃饭 一天一页</title>
 <script src="./support.js?v=20261125"></script>
@@ -18,7 +18,7 @@
 <script src="./app-icons.js?v=20261202-1"></script>
 <script src="./nutrition-visual.js?v=20261127-1"></script>
 <script src="./food-stickers.js?v=20261127-1"></script>
-<script src="./record-sheets.js?v=20261203-2"></script>
+<script src="./record-sheets.js?v=20261208-1"></script>
 </head>
 <body>
 <x-dc>
@@ -173,6 +173,7 @@ class Component extends DCLogic {
 
   async openSheet(kind, value) {
     const done = await (kind === "exercise" ? RecordSheets.exercise(this.date)
+      : kind === "weight" ? RecordSheets.weight(this.date)
       : kind === "feelings" ? RecordSheets.feelings(value)
       : kind === "customState" ? RecordSheets.customState(this.date)
       : RecordSheets.note(this.date));
@@ -397,7 +398,8 @@ class Component extends DCLogic {
       { kind: "weight", icon: "weight", value: entry.weight === null ? "记" : Journal.formatWeight(entry.weight), unit: "",
         note: entry.weight === null || previous === null ? "体重" : (entry.weight <= previous ? "−" : "+") + Journal.formatWeight(Math.abs(entry.weight - previous)),
         tone: entry.weight !== null && previous !== null && entry.weight < previous ? "good" : "plain",
-        href: Journal.link("Weigh", date, { from: "day", via: this.from }), open: null }
+        href: Journal.link("Weigh", date, { from: "day", via: this.from }),
+        open: (event) => { event.preventDefault(); this.openSheet("weight"); } }
     ] : null;
     const timeline = canRecord || entry.meals.length ? this.timeline(entry, groupViews) : [];
     return {

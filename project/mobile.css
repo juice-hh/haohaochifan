@@ -3002,3 +3002,387 @@ hh-meal-feedback, hh-today-pulse, hh-goal-matrix, hh-meal-clock { display: block
   background: #FFF1E3;
   color: #D97630;
 }
+
+
+/* ---------- Weight Half-Sheet Drawer (.rb-weight & Weigh.dc.html) ---------- */
+.app-sheet-overlay:has(.rb-weight) {
+  background: rgba(38, 34, 48, 0.24);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+.app-sheet.rb-sheet.rb-weight {
+  position: relative;
+  overflow: hidden;
+  padding: 24px 0 calc(16px + env(safe-area-inset-bottom));
+  border-radius: 34px 34px 0 0;
+  background: #FFFFFF;
+  box-shadow: 0 -18px 48px rgba(36, 30, 50, 0.14), 0 -2px 10px rgba(36, 30, 50, 0.04);
+}
+.rb-w-aura {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 84% 48% at 86% 4%, rgba(169, 150, 242, 0.18), transparent 66%),
+    radial-gradient(ellipse 60% 38% at 14% 6%, rgba(124, 201, 160, 0.12), transparent 64%);
+  transition: background 0.35s ease;
+}
+.rb-w-aura[data-tone="down"] {
+  background:
+    radial-gradient(ellipse 85% 52% at 88% 4%, rgba(124, 201, 160, 0.22), transparent 68%),
+    radial-gradient(ellipse 65% 42% at 12% 6%, rgba(169, 150, 242, 0.12), transparent 64%);
+}
+.rb-w-aura[data-tone="up"] {
+  background:
+    radial-gradient(ellipse 85% 52% at 88% 4%, rgba(169, 150, 242, 0.22), transparent 68%),
+    radial-gradient(ellipse 65% 42% at 12% 6%, rgba(244, 214, 136, 0.15), transparent 64%);
+}
+.rb-w-head, .rb-w-body, .rb-w-foot {
+  position: relative;
+  z-index: 1;
+}
+.rb-w-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 22px 0;
+}
+.rb-w-head-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.rb-w-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #EFEBFB;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.rb-w-title-box {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.app-sheet.rb-sheet.rb-weight h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #2A2633;
+}
+.rb-w-sub {
+  font: 600 11px/1.2 var(--hh-num);
+  color: #968FA0;
+}
+.rb-w-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.rb-w-unit {
+  display: inline-flex;
+  padding: 2.5px;
+  border-radius: 999px;
+  background: #F4F2EC;
+  gap: 2px;
+}
+.app-sheet.rb-sheet.rb-weight .rb-w-unit button {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: transparent;
+  color: #8E8796;
+  font-size: 11px;
+  font-weight: 750;
+  min-height: 24px;
+}
+.app-sheet.rb-sheet.rb-weight .rb-w-unit button[aria-pressed="true"] {
+  background: #FFFFFF;
+  color: #5B48B8;
+  box-shadow: 0 1px 4px rgba(56, 46, 36, 0.08);
+}
+.app-sheet.rb-sheet.rb-weight .rb-w-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #F5F3EE;
+  color: #8E8796;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rb-w-body {
+  padding: 20px 22px 6px;
+}
+.rb-w-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rb-w-readout {
+  min-width: 0;
+}
+.app-sheet.rb-sheet.rb-weight .rb-w-num-btn {
+  display: inline-flex;
+  align-items: baseline;
+  background: transparent;
+  padding: 0;
+  font-family: var(--hh-num);
+  font-variant-numeric: tabular-nums;
+  color: #2A2633;
+}
+.rb-w-int {
+  font-size: 56px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.rb-w-dec {
+  font-size: 34px;
+  line-height: 1;
+  font-weight: 700;
+  color: #9D95AE;
+}
+.rb-w-unit-lbl {
+  font-size: 15px;
+  font-weight: 750;
+  color: #9D95AE;
+  margin-left: 5px;
+}
+.rb-w-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 8px;
+}
+.rb-w-delta {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font: 700 11.5px/1.4 var(--hh-num);
+  background: #F4F2EC;
+  color: #7A7485;
+}
+.rb-w-delta[data-tone="good"] { background: #E8F5EE; color: #2D7D54; }
+.rb-w-delta[data-tone="up"] { background: #EFEBFB; color: #5B48B8; }
+.rb-w-alt {
+  font: 600 11.5px/1.4 var(--hh-num);
+  color: #968FA0;
+}
+.app-sheet.rb-sheet.rb-weight .rb-w-edit-pill {
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: #F7F5F0;
+  color: #8A8396;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  flex: none;
+}
+
+.rb-w-curve-box {
+  margin-top: 18px;
+}
+.rb-w-curve-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: 600 10.5px/1.3 var(--hh-num);
+  color: #A49DAF;
+  margin-bottom: 4px;
+}
+.rb-w-curve-svg {
+  display: block;
+  width: 100%;
+  height: 82px;
+  overflow: visible;
+}
+
+/* Keypad compact header */
+.rb-w-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+.rb-w-compact-left { min-width: 0; }
+.rb-w-compact-num {
+  display: inline-flex;
+  align-items: baseline;
+  min-height: 52px;
+  font-family: var(--hh-num);
+  font-variant-numeric: tabular-nums;
+}
+.rb-w-typed {
+  font-size: 46px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #2A2633;
+}
+.rb-w-typed.is-empty { color: #D6D0E0; }
+.rb-w-caret {
+  display: inline-block;
+  width: 2.5px;
+  height: 36px;
+  border-radius: 2px;
+  background: #7A66E0;
+  margin-left: 3px;
+  vertical-align: -3px;
+  animation: rbWeightBlink 1.05s infinite;
+}
+@keyframes rbWeightBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.rb-w-compact-meta {
+  margin-top: 6px;
+  font: 600 11.5px/1.3 var(--hh-num);
+  color: #968FA0;
+}
+.rb-w-compact-meta[data-tone="good"] { color: #2D7D54; }
+.rb-w-compact-meta[data-tone="up"] { color: #5B48B8; }
+.rb-w-compact-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+}
+.rb-w-mini-svg {
+  display: block;
+  width: 108px;
+  height: 36px;
+  overflow: visible;
+}
+.rb-w-mini-sub {
+  font: 600 10px/1.2 var(--hh-num);
+  color: #A49DAF;
+}
+.app-sheet.rb-sheet.rb-weight .rb-w-mini-toggle {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #F4F1FC;
+  color: #6B55D6;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+/* Footer: dashed seam + nudges or keypad + iris CTA */
+.rb-w-foot {
+  margin-top: 8px;
+  padding: 14px 20px 0;
+  border-top: 1px dashed #ECE7DF;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rb-w-nudges {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.rb-w-step-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.app-sheet.rb-sheet.rb-weight .rb-w-nudge {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: #F7F5F0;
+  color: #5A5466;
+  font: 700 12.5px/1 var(--hh-num);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.app-sheet.rb-sheet.rb-weight .rb-w-nudge--muted {
+  color: #7A7485;
+}
+.app-sheet.rb-sheet.rb-weight .rb-w-nudge:active {
+  background: #EFEBFB;
+  color: #5B48B8;
+}
+
+.rb-w-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.app-sheet.rb-sheet.rb-weight .rb-w-key {
+  height: 46px;
+  border-radius: 15px;
+  background: #F8F6F2;
+  color: #2A2633;
+  font: 600 21px/1 var(--hh-num);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.app-sheet.rb-sheet.rb-weight .rb-w-key--del {
+  color: #7A7485;
+}
+.app-sheet.rb-sheet.rb-weight .rb-w-key:active {
+  background: #ECE7FB;
+  color: #5B48B8;
+  transform: scale(0.96);
+}
+
+.app-sheet.rb-sheet.rb-weight .rb-w-save {
+  width: 100%;
+  height: 50px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #8471E7 0%, #715CD8 100%);
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  box-shadow: 0 10px 22px rgba(113, 92, 216, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.app-sheet.rb-sheet.rb-weight .rb-error {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #B63843;
+}
+
+/* Standalone Weigh.dc.html hosting the exact same sheet style gracefully */
+.screen--weigh-host {
+  min-height: 100dvh;
+  background: #F3F2EF;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0;
+}
+.screen--weigh-host .app-sheet.rb-sheet.rb-weight {
+  margin: auto auto 0;
+  width: 100%;
+  max-width: 480px;
+}
+
+@media (max-width: 350px) {
+  .rb-w-head { padding: 2px 16px 0; }
+  .rb-w-body { padding: 16px 16px 6px; }
+  .rb-w-foot { padding: 12px 16px 0; }
+  .rb-w-int { font-size: 48px; }
+  .rb-w-dec { font-size: 30px; }
+  .rb-w-typed { font-size: 40px; }
+  .rb-w-mini-svg { width: 92px; }
+}

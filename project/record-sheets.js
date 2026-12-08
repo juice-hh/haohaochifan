@@ -192,5 +192,360 @@
     } });
   }
 
-  window.RecordSheets = { exercise, feelings, note, customState };
+  function weight(date) {
+    const targetDate = date && date <= Journal.today ? date : Journal.today;
+    const isToday = targetDate === Journal.today;
+    const title = isToday ? "记体重" : "补记体重";
+    const saved = Journal.savedWeight(targetDate);
+    const previous = Journal.previousWeight(targetDate);
+    const goalWeight = Journal.readGoal().weight;
+    const dateSub = Journal.shortDate(targetDate) + " · " + Journal.dayName(targetDate);
+
+    // Collect up to 6 recent historical weigh-ins before targetDate for the light trend curve.
+    const history = [];
+    for (let i = 13; i >= 1; i--) {
+      const d = Journal.addDays(targetDate, -i);
+      const val = Journal.savedWeight(d);
+      if (val !== null) history.push({ date: d, label: Number(d.slice(5, 7)) + "." + d.slice(8, 10), w: val });
+    }
+    if (!history.length && previous) {
+      history.push({
+        date: previous.date,
+        label: Number(previous.date.slice(5, 7)) + "." + previous.date.slice(8, 10),
+        w: previous.weight
+      });
+    }
+    const recentHist = history.slice(-6);
+
+    return JournalUI.openSheet({ title, className: "rb-sheet rb-weight", render(sheet, close) {
+      let unit = "kg";
+      let mode = saved !== null || previous !== null ? "quick" : "keypad";
+      const initialKg = saved ?? previous?.weight ?? null;
+      let draft = initialKg !== null ? Journal.formatWeight(initialKg) : "";
+      let errorText = "";
+
+      const aura = el("div", "rb-w-aura");
+      aura.setAttribute("aria-hidden", "true");
+      sheet.prepend(aura);
+
+      const h2 = sheet.querySelector("h2");
+      const head = el("div", "rb-w-head");
+      const headLeft = el("div", "rb-w-head-left");
+      const badge = el("span", "rb-w-badge");
+      badge.append(icon("weight", 15));
+      const titleBox = el("div", "rb-w-title-box");
+      const sub = el("span", "rb-w-sub", dateSub);
+      titleBox.append(h2, sub);
+      headLeft.append(badge, titleBox);
+
+      const headRight = el("div", "rb-w-head-right");
+      const unitSeg = el("div", "rb-w-unit");
+      const kgBtn = button("kg", "", () => switchUnit("kg"));
+      const jinBtn = button("斤", "", () => switchUnit("jin"));
+      unitSeg.append(kgBtn, jinBtn);
+      const closeBtn = button("", "rb-w-close", () => close(false));
+      closeBtn.setAttribute("aria-label", "关闭");
+      closeBtn.append(icon("close", 14));
+      headRight.append(unitSeg, closeBtn);
+      head.append(headLeft, headRight);
+
+      const body = el("div", "rb-w-body");
+      const footer = el("div", "rb-w-foot");
+      sheet.append(head, body, footer);
+
+      const parseDraftKg = () => {
+        const cleaned = draft.trim();
+        if (!cleaned) return null;
+        const num = Number(cleaned);
+        if (!Number.isFinite(num) || num <= 0) return null;
+        const kgVal = unit === "kg" ? num : num / 2;
+        return Journal.parseWeight(kgVal.toFixed(2));
+      };
+
+      const switchUnit = (nextUnit) => {
+        if (unit === nextUnit) return;
+        const kg = parseDraftKg();
+        unit = nextUnit;
+        if (kg !== null) {
+          draft = unit === "kg" ? Journal.formatWeight(kg) : ((kg / 100) * 2).toFixed(1);
+        }
+        errorText = "";
+        render();
+      };
+
+      const nudge = (deltaHundredths) => {
+        const cur = parseDraftKg() ?? previous?.weight ?? 5200;
+        const step = unit === "kg" ? deltaHundredths : Math.round(deltaHundredths / 2);
+        const next = Math.min(Journal.weightLimits.max, Math.max(Journal.weightLimits.min, cur + step));
+        draft = unit === "kg" ? Journal.formatWeight(next) : ((next / 100) * 2).toFixed(1);
+        errorText = "";
+        render();
+      };
+
+      const pressKey = (k) => {
+        errorText = "";
+        if (k === "del") {
+          draft = draft.slice(0, -1);
+        } else if (k === ".") {
+          if (!draft.includes(".")) draft = (draft || "0") + ".";
+        } else {
+          if (draft === "0") draft = k;
+          else if (draft.includes(".") && draft.split(".")[1].length >= 2) return;
+          else if (!draft.includes(".") && draft.length >= 3) return;
+          else draft += k;
+        }
+        render();
+      };
+
+      const commitSave = () => {
+        const kg = parseDraftKg();
+        if (kg === null) {
+          errorText = unit === "kg" ? "请输入 0.1 到 500 kg 之间的体重" : "请输入有效的体重数值";
+          render();
+          return;
+        }
+        try {
+          Journal.saveWeight(targetDate, kg);
+          close(true);
+        } catch (err) {
+          errorText = err?.message || "暂时没能保存，请重试";
+          render();
+        }
+      };
+
+      const buildCurveSVG = (liveKg, mini) => {
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        const w = mini ? 112 : 326;
+        const h = mini ? 36 : 82;
+        svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+        svg.setAttribute("class", mini ? "rb-w-mini-svg" : "rb-w-curve-svg");
+        svg.setAttribute("aria-hidden", "true");
+
+        const pts = [...recentHist];
+        if (liveKg !== null) pts.push({ label: isToday ? "今天" : "这天", w: liveKg, today: true });
+
+        if (pts.length < 2) {
+          svg.innerHTML = mini
+            ? `<path d="M 8 22 C 36 22, 68 14, 104 14" fill="none" stroke="#DDD6EC" stroke-width="2" stroke-dasharray="3 4" stroke-linecap="round"/><circle cx="104" cy="14" r="3.4" fill="#FFFFFF" stroke="#B9ACEE" stroke-width="1.8"/>`
+            : `<path d="M 16 46 C 90 44, 145 28, 210 34 C 255 38, 285 22, 310 20" fill="none" stroke="#DFD8EE" stroke-width="2" stroke-dasharray="4 5" stroke-linecap="round"/><circle cx="310" cy="20" r="4.2" fill="#FFFFFF" stroke="#B9ACEE" stroke-width="2"/>`;
+          return svg;
+        }
+
+        const vals = pts.map((p) => p.w);
+        const minV = Math.min(...vals) - 20;
+        const maxV = Math.max(...vals) + 20;
+        const span = Math.max(40, maxV - minV);
+        const padX = mini ? 6 : 18;
+        const topY = mini ? 6 : 14;
+        const plotH = mini ? 22 : 44;
+
+        const coords = pts.map((p, idx) => ({
+          ...p,
+          x: padX + (idx / (pts.length - 1)) * (w - padX * 2),
+          y: topY + (1 - (p.w - minV) / span) * plotH
+        }));
+
+        let line = `M ${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`;
+        for (let i = 1; i < coords.length; i++) {
+          const cx = ((coords[i - 1].x + coords[i].x) / 2).toFixed(1);
+          line += ` C ${cx} ${coords[i - 1].y.toFixed(1)}, ${cx} ${coords[i].y.toFixed(1)}, ${coords[i].x.toFixed(1)} ${coords[i].y.toFixed(1)}`;
+        }
+        const last = coords.at(-1);
+        const idSuffix = mini ? "Mini" : "Full";
+
+        if (mini) {
+          svg.innerHTML = `
+            <defs>
+              <linearGradient id="rbWLine${idSuffix}" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#C5B9F2"/>
+                <stop offset="100%" stop-color="#66BC8E"/>
+              </linearGradient>
+            </defs>
+            <path d="${line}" fill="none" stroke="url(#rbWLine${idSuffix})" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="3.6" fill="#7A66E0" stroke="#FFFFFF" stroke-width="1.6"/>
+          `;
+        } else {
+          const baseY = topY + plotH + 6;
+          const area = `${line} L ${last.x.toFixed(1)} ${baseY} L ${coords[0].x.toFixed(1)} ${baseY} Z`;
+          const dotColor = previous && liveKg !== null && liveKg < previous.weight ? "#5EB88A" : "#7A66E0";
+          svg.innerHTML = `
+            <defs>
+              <linearGradient id="rbWArea${idSuffix}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#8B72EC" stop-opacity="0.14"/>
+                <stop offset="100%" stop-color="#66BC8E" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="rbWLine${idSuffix}" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#B9ACEF"/>
+                <stop offset="55%" stop-color="#8A72EB"/>
+                <stop offset="100%" stop-color="#5EB88A"/>
+              </linearGradient>
+            </defs>
+            <path d="${area}" fill="url(#rbWArea${idSuffix})"/>
+            <path d="${line}" fill="none" stroke="url(#rbWLine${idSuffix})" stroke-width="2.2" stroke-linecap="round"/>
+            ${coords.slice(0, -1).map((c) => `
+              <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="2.6" fill="#FFFFFF" stroke="#B6A8EE" stroke-width="1.6"/>
+              <text x="${c.x.toFixed(1)}" y="${h - 3}" text-anchor="middle" font-size="10" font-weight="600" fill="#B2ABB9">${c.label}</text>
+            `).join("")}
+            <circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="9" fill="${dotColor}" fill-opacity="0.16"/>
+            <circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="4.2" fill="${dotColor}" stroke="#FFFFFF" stroke-width="2"/>
+            <text x="${last.x.toFixed(1)}" y="${h - 3}" text-anchor="middle" font-size="10" font-weight="700" fill="#5B48B8">${last.label}</text>
+          `;
+        }
+        return svg;
+      };
+
+      const render = () => {
+        kgBtn.setAttribute("aria-pressed", String(unit === "kg"));
+        jinBtn.setAttribute("aria-pressed", String(unit === "jin"));
+
+        const liveKg = parseDraftKg();
+        const diff = previous && liveKg !== null ? liveKg - previous.weight : null;
+
+        if (diff !== null && diff < 0) aura.dataset.tone = "down";
+        else if (diff !== null && diff > 0) aura.dataset.tone = "up";
+        else aura.dataset.tone = "calm";
+
+        const deltaText = diff === null
+          ? (previous ? "上次 " + Journal.formatWeight(previous.weight) + " kg" : "首次记录")
+          : diff === 0 ? "与上次持平"
+          : (diff < 0 ? "↓ " : "↑ ") + Journal.formatWeight(Math.abs(diff)) + " kg";
+        const deltaTone = diff !== null && diff < 0 ? "good" : diff !== null && diff > 0 ? "up" : "plain";
+        const altText = liveKg !== null
+          ? (unit === "kg" ? ((liveKg / 100) * 2).toFixed(1) + " 斤" : Journal.formatWeight(liveKg) + " kg")
+          : "输入当天体重";
+
+        body.replaceChildren();
+        footer.replaceChildren();
+
+        if (mode === "quick") {
+          const hero = el("div", "rb-w-hero");
+          const left = el("div", "rb-w-readout");
+          const numBtn = button("", "rb-w-num-btn", () => { mode = "keypad"; render(); });
+          numBtn.setAttribute("aria-label", "点击修改体重数字");
+          const dispVal = liveKg !== null
+            ? (unit === "kg" ? Journal.formatWeight(liveKg) : ((liveKg / 100) * 2).toFixed(1))
+            : "0.00";
+          const [intPart, decPart] = dispVal.split(".");
+          numBtn.append(
+            el("span", "rb-w-int", intPart),
+            el("span", "rb-w-dec", decPart !== undefined ? "." + decPart : ""),
+            el("span", "rb-w-unit-lbl", unit === "kg" ? "kg" : "斤")
+          );
+          const metaRow = el("div", "rb-w-meta");
+          const deltaPill = el("span", "rb-w-delta", deltaText);
+          deltaPill.dataset.tone = deltaTone;
+          metaRow.append(deltaPill, el("span", "rb-w-alt", altText));
+          left.append(numBtn, metaRow);
+
+          const editPill = button("点数字手输", "rb-w-edit-pill", () => { mode = "keypad"; render(); });
+          hero.append(left, editPill);
+
+          const curveBox = el("div", "rb-w-curve-box");
+          const curveHead = el("div", "rb-w-curve-head");
+          const refParts = [];
+          if (previous) refParts.push("上次 " + Journal.formatWeight(previous.weight));
+          if (goalWeight !== null) refParts.push("目标 " + Journal.formatWeight(goalWeight));
+          curveHead.append(
+            el("span", "", recentHist.length ? "近 14 天走势" : "体重趋势"),
+            el("span", "", refParts.join(" · ") || "记满 2 次自动绘线")
+          );
+          curveBox.append(curveHead, buildCurveSVG(liveKg, false));
+          body.append(hero, curveBox);
+
+          const nudges = el("div", "rb-w-nudges");
+          const stepGroup = el("div", "rb-w-step-group");
+          const minusBtn = button("− 0.1", "rb-w-nudge", () => nudge(-10));
+          minusBtn.setAttribute("aria-label", "减 0.1");
+          const plusBtn = button("+ 0.1", "rb-w-nudge", () => nudge(10));
+          plusBtn.setAttribute("aria-label", "加 0.1");
+          stepGroup.append(minusBtn, plusBtn);
+          nudges.append(stepGroup);
+          if (previous) {
+            const reuseLabel = unit === "kg"
+              ? "沿用上次 " + Journal.formatWeight(previous.weight)
+              : "沿用上次 " + ((previous.weight / 100) * 2).toFixed(1);
+            nudges.append(button(reuseLabel, "rb-w-nudge rb-w-nudge--muted", () => {
+              draft = unit === "kg" ? Journal.formatWeight(previous.weight) : ((previous.weight / 100) * 2).toFixed(1);
+              errorText = "";
+              render();
+            }));
+          }
+          footer.append(nudges);
+        } else {
+          // Keypad mode: compact top readout + inline mini sparkline + warm soft keypad
+          const compact = el("div", "rb-w-compact");
+          const left = el("div", "rb-w-compact-left");
+          const numRow = el("div", "rb-w-compact-num");
+          const valSpan = el("span", "rb-w-typed" + (draft ? "" : " is-empty"), draft || (unit === "kg" ? "52.0" : "104.0"));
+          const caret = el("span", "rb-w-caret");
+          caret.setAttribute("aria-hidden", "true");
+          numRow.append(valSpan, caret, el("span", "rb-w-unit-lbl", unit === "kg" ? "kg" : "斤"));
+          const metaLine = el("div", "rb-w-compact-meta", liveKg !== null ? `${deltaText} · ${altText}` : "输入当天体重数字");
+          metaLine.dataset.tone = liveKg !== null ? deltaTone : "plain";
+          left.append(numRow, metaLine);
+
+          const right = el("div", "rb-w-compact-right");
+          right.append(buildCurveSVG(liveKg, true));
+          if (previous || recentHist.length) {
+            const toggleBtn = button("看走势", "rb-w-mini-toggle", () => { mode = "quick"; render(); });
+            right.append(toggleBtn);
+          } else {
+            right.append(el("span", "rb-w-mini-sub", "记下后生成曲线"));
+          }
+          compact.append(left, right);
+          body.append(compact);
+
+          const pad = el("div", "rb-w-keypad");
+          const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "del"];
+          for (const k of keys) {
+            const btn = button(k === "." ? "·" : k === "del" ? "" : k, "rb-w-key" + (k === "del" ? " rb-w-key--del" : ""), () => pressKey(k));
+            if (k === "del") {
+              btn.setAttribute("aria-label", "删除");
+              btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 6H9l-6 6 6 6h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1z"/><path d="M12 10l4 4m0-4l-4 4"/></svg>`;
+            } else if (k === ".") {
+              btn.setAttribute("aria-label", "小数点");
+            }
+            pad.append(btn);
+          }
+          footer.append(pad);
+        }
+
+        if (errorText) {
+          const err = el("p", "rb-error", errorText);
+          err.setAttribute("role", "alert");
+          footer.append(err);
+        }
+
+        const saveBtn = button("", "rb-w-save", commitSave);
+        saveBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>${isToday ? "记下今天体重" : "记下体重"}</span>`;
+        footer.append(saveBtn);
+      };
+
+      sheet.addEventListener("keydown", (event) => {
+        if (event.metaKey || event.ctrlKey || event.altKey) return;
+        if (event.key >= "0" && event.key <= "9") {
+          event.preventDefault();
+          if (mode !== "keypad") { mode = "keypad"; draft = ""; }
+          pressKey(event.key);
+        } else if (event.key === "." || event.key === ",") {
+          event.preventDefault();
+          if (mode !== "keypad") mode = "keypad";
+          pressKey(".");
+        } else if (event.key === "Backspace") {
+          event.preventDefault();
+          if (mode !== "keypad") mode = "keypad";
+          pressKey("del");
+        } else if (event.key === "Enter") {
+          event.preventDefault();
+          commitSave();
+        }
+      });
+
+      render();
+      return closeBtn;
+    } });
+  }
+
+  window.RecordSheets = { exercise, feelings, note, customState, weight };
 })();

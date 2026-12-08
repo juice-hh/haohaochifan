@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261204-6">
+<link rel="stylesheet" href="./mobile.css?v=20261208-1">
 <title>好好吃饭 周视图</title>
 <script src="./support.js?v=20261125"></script>
 <script src="./journal.js?v=20261203-3"></script>
@@ -19,7 +19,7 @@
 <script src="./food-stickers.js?v=20261127-1"></script>
 <script src="./insights.js?v=20261203-3"></script>
 <script src="./goal-visuals.js?v=20261204-3"></script>
-<script src="./record-sheets.js?v=20261203-2"></script>
+<script src="./record-sheets.js?v=20261208-1"></script>
 <script src="./week-share.js?v=20261202-1"></script>
 </head>
 <body>
@@ -454,10 +454,11 @@ class Component extends DCLogic {
 
   async openSheet(kind, value) {
     const done = await (kind === "exercise" ? RecordSheets.exercise(this.state.date)
+      : kind === "weight" ? RecordSheets.weight(this.state.date)
       : kind === "feelings" ? RecordSheets.feelings(value)
       : kind === "customState" ? RecordSheets.customState(this.state.date)
       : RecordSheets.note(this.state.date));
-    if (done) this.refresh();
+    if (done) this.refresh(kind === "weight" ? { savedMessage: "已记下" + Journal.shortDate(this.state.date) + "的体重" } : {});
   }
 
   moveWeek(direction) {
@@ -715,7 +716,8 @@ class Component extends DCLogic {
         hasValue: weightEntry !== null, isEmpty: weightEntry === null, empty: String(weightEntry === null),
         note: weightEntry === null ? "体重" : prevWeight === null ? "体重" : (weightEntry <= prevWeight ? "−" : "+") + Journal.formatWeight(Math.abs(weightEntry - prevWeight)),
         tone: weightEntry !== null && prevWeight !== null && weightEntry < prevWeight ? "good" : "plain",
-        href: Journal.link("Weigh", selected, { returnTo: "Main" }), open: null }
+        href: Journal.link("Weigh", selected, { returnTo: "Main" }),
+        open: (event) => { event.preventDefault(); this.openSheet("weight"); } }
     ] : null;
     const shortKind = { breakfast: "早饭", lunch: "午饭", dinner: "晚饭", snack: "加餐" };
     const feelingTags = entry.meals.map((meal) => {
