@@ -45,7 +45,14 @@
     scan: '<path d="M4 9V6.4A2.4 2.4 0 0 1 6.4 4H9M15 4h2.6A2.4 2.4 0 0 1 20 6.4V9M20 15v2.6a2.4 2.4 0 0 1-2.4 2.4H15M9 20H6.4A2.4 2.4 0 0 1 4 17.6V15" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M7.5 12h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     up: '<path d="M12 18.5V6m0 0-5 5m5-5 5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
     down: '<path d="M12 5.5V18m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
-    share: '<path d="M12 14.5V4.5m0 0-4 4m4-4 4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M5 13.5v4A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" fill="none"/>'
+    share: '<path d="M12 14.5V4.5m0 0-4 4m4-4 4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M5 13.5v4A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" fill="none"/>',
+    // Per-sticker mood charms
+    mood_happy: '<circle cx="12" cy="12" r="9.2" fill="#FFE6A8"/><circle cx="9" cy="10.4" r="1.25" fill="#9A6816"/><circle cx="15" cy="10.4" r="1.25" fill="#9A6816"/><circle cx="7.1" cy="12.6" r="1.1" fill="#F6B25E" opacity=".55"/><circle cx="16.9" cy="12.6" r="1.1" fill="#F6B25E" opacity=".55"/><path d="M8.8 14.1c.8 1.4 2 2.1 3.2 2.1s2.4-.7 3.2-2.1" stroke="#9A6816" stroke-width="1.8" stroke-linecap="round"/>',
+    mood_healed: '<circle cx="12" cy="12" r="9.2" fill="#CBEFD9"/><path d="M12 16.4s-4.3-2.6-4.3-5.2a2.45 2.45 0 0 1 4.3-1.5 2.45 2.45 0 0 1 4.3 1.5c0 2.6-4.3 5.2-4.3 5.2Z" fill="#3B9B6B"/>',
+    mood_chill: '<circle cx="12" cy="12" r="9.2" fill="#D5E7FF"/><path d="M8.4 11.2c.6-.7 1.5-.7 2.1 0M13.5 11.2c.6-.7 1.5-.7 2.1 0" stroke="#4472B8" stroke-width="1.75" stroke-linecap="round"/><path d="M9.5 14.8c1 .8 4 .8 5 0" stroke="#4472B8" stroke-width="1.75" stroke-linecap="round"/>',
+    mood_satisfied: '<circle cx="12" cy="12" r="9.2" fill="#FFD8C8"/><circle cx="9" cy="10.4" r="1.25" fill="#B65A38"/><circle cx="15" cy="10.4" r="1.25" fill="#B65A38"/><circle cx="7.2" cy="12.7" r="1.15" fill="#F29578" opacity=".6"/><circle cx="16.8" cy="12.7" r="1.15" fill="#F29578" opacity=".6"/><path d="M9.2 14.3c.8 1.2 1.8 1.8 2.8 1.8s2-.6 2.8-1.8" stroke="#B65A38" stroke-width="1.8" stroke-linecap="round"/>',
+    mood_tired: '<circle cx="12" cy="12" r="9.2" fill="#E3DCFA"/><path d="M14.8 8.3a4.7 4.7 0 1 0 1.4 8.3 5.5 5.5 0 0 1-1.4-8.3Z" fill="#6F5AD4"/>',
+    mood_craving: '<circle cx="12" cy="12" r="9.2" fill="#FAD3E3"/><path d="M12 7.1l1.25 2.9 3.1.3-2.3 2 .7 3.05-2.75-1.6-2.75 1.6.7-3.05-2.3-2 3.1-.3L12 7.1Z" fill="#C94B7C"/>'
   };
   const aliases = { pro: "protein", totalSugar: "sugar", kcal: "energy", calories: "energy" };
 

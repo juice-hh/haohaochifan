@@ -7,15 +7,15 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261204-1">
-<link rel="stylesheet" href="./record.css?v=20261202-1">
+<link rel="stylesheet" href="./mobile.css?v=20261208-2">
+<link rel="stylesheet" href="./record.css?v=20261208-1">
 <title>好好吃饭 拍一餐</title>
 <script src="./support.js?v=20261125"></script>
-<script src="./journal.js?v=20261203-3"></script>
+<script src="./journal.js?v=20261208-1"></script>
 <script src="./interactions.js?v=20261125"></script>
 <script src="./nutrition-visual.js?v=20261127-1"></script>
-<script src="./app-icons.js?v=20261202-1"></script>
-<script src="./food-stickers.js?v=20261127-1"></script>
+<script src="./app-icons.js?v=20261208-1"></script>
+<script src="./food-stickers.js?v=20261208-1"></script>
 <script src="./goal-visuals.js?v=20261203-3"></script>
 </head>
 <body>
@@ -110,6 +110,54 @@ a{color:#6F6A78;text-decoration:none}a:hover{color:#2A2633}
     <sc-if value="{{recognizing}}"><button type="button" class="record-text-action" onClick="{{cancelRecognition}}">{{cancelRecognitionLabel}}</button></sc-if>
     <sc-if value="{{nutritionStatus}}"><p class="nutrition-status" role="status">{{nutritionStatus}}</p></sc-if>
   </div></sc-if>
+  <sc-if value="{{stickerStage}}">
+    <section class="sticker-dress-wrap" aria-label="给贴纸加心情和气泡">
+      <sc-if value="{{stickerStage.multi}}">
+        <div class="sticker-mini-tabs" role="tablist" aria-label="切换餐品贴纸">
+          <sc-for list="{{stickerStage.tabs}}" as="t">
+            <button type="button" class="sticker-mini-tab" role="tab" aria-selected="{{t.active}}" onClick="{{t.pick}}">
+              <span class="sticker-mini-name">{{t.name}}</span>
+              <sc-if value="{{t.moodIcon}}"><span class="sticker-mini-dot" style="{{t.dotStyle}}"><hh-icon name="{{t.moodIcon}}" size="13"></hh-icon></span></sc-if>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <div class="sticker-dress-stage">
+        <div class="sticker-stage-aura" style="{{stickerStage.auraStyle}}" aria-hidden="true"></div>
+        <div class="sticker-speech-shell">
+          <div class="sticker-speech-bubble" data-empty="{{stickerStage.emptyNote}}">
+            <input type="text" class="sticker-bubble-input" maxlength="24" enterkeyhint="done" autocomplete="off" value="{{stickerStage.note}}" placeholder="给它加一句小气泡…" aria-label="给{{stickerStage.name}}加一句小气泡" onInput="{{stickerStage.setNote}}">
+            <sc-if value="{{stickerStage.hasNote}}">
+              <button type="button" class="sticker-bubble-clear" onClick="{{stickerStage.clearNote}}" aria-label="清除气泡">×</button>
+            </sc-if>
+          </div>
+          <svg class="sticker-bubble-tail" width="16" height="9" viewBox="0 0 16 9" aria-hidden="true"><path d="M2 0C5.5 0 7 4 8 8.5C9.5 4.5 11.5 0 14.5 0Z" fill="#FFFDF9" stroke="rgba(56,46,36,0.08)" stroke-width="1"></path></svg>
+        </div>
+        <div class="sticker-stage-art">
+          <food-sticker photo="{{photo}}" cutout="{{stickerStage.cutout}}" name="{{stickerStage.name}}"></food-sticker>
+          <sc-if value="{{stickerStage.moodIcon}}">
+            <span class="sticker-stage-charm" style="{{stickerStage.charmStyle}}" aria-hidden="true"><hh-icon name="{{stickerStage.moodIcon}}" size="20"></hh-icon></span>
+          </sc-if>
+        </div>
+        <div class="sticker-stage-shadow" aria-hidden="true"></div>
+        <div class="sticker-stage-meta">
+          <strong>{{stickerStage.name}}</strong>
+          <sc-if value="{{stickerStage.kcalText}}"><span class="sticker-stage-sep">·</span><span class="sticker-stage-kcal">{{stickerStage.kcalText}}</span></sc-if>
+          <sc-if value="{{stickerStage.moodLabel}}"><span class="sticker-stage-mood-pill" style="{{stickerStage.pillStyle}}">{{stickerStage.moodLabel}}</span></sc-if>
+        </div>
+        <div class="sticker-reaction-dock" role="group" aria-label="选择贴纸心情">
+          <sc-for list="{{stickerStage.moods}}" as="m">
+            <button type="button" class="sticker-react-btn" aria-pressed="{{m.active}}" aria-label="{{m.label}}" title="{{m.label}}" onClick="{{m.pick}}"><hh-icon name="{{m.icon}}" size="22"></hh-icon></button>
+          </sc-for>
+        </div>
+        <div class="sticker-spark-row">
+          <sc-for list="{{stickerStage.phrases}}" as="p">
+            <button type="button" class="sticker-spark-pill" onClick="{{p.pick}}">{{p.text}}</button>
+          </sc-for>
+        </div>
+      </div>
+    </section>
+  </sc-if>
   <section class="food-editor record-food-results" aria-label="这一餐的餐品">
     <div class="food-editor-heading"><h2>餐品</h2><button class="record-text-action" type="button" onClick="{{addFood}}" aria-disabled="{{foodLimit}}">＋ 添加餐品</button></div>
     <sc-for list="{{foodRows}}" as="f">
@@ -275,7 +323,8 @@ class Component extends DCLogic {
     const initialTime = this.original ? padClock(Journal.mealMinutes(this.original)) : padClock(defaultMinutesFor(this.date, initialMeal));
     this.draftFields = ["name", "date", "meal", "time", "timeTouched", "feelings", "foods", "syncName", "portion", "calories", "carb", "pro", "fat", ...this.focusKeys];
     this.state = {
-      foods: originalFoods.map(f => ({ ...f, kcal: f.kcal ?? "" })),
+      foods: originalFoods.map(f => ({ ...f, kcal: f.kcal ?? "", mood: f.mood || null, note: f.note || "" })),
+      activeStickerIndex: 0,
       autoRecognize,
       meal: initialMeal,
       time: initialTime,
@@ -802,7 +851,49 @@ class Component extends DCLogic {
       }
     }) : null;
     const goalFeedback = fbObj ? JSON.stringify(fbObj) : "";
+    const activeIdx = s.foods.length ? Math.max(0, Math.min(s.activeStickerIndex || 0, s.foods.length - 1)) : 0;
+    const activeFood = s.foods[activeIdx] || null;
+    const activeMood = activeFood ? FoodStickers.moodById(activeFood.mood) : null;
+    const stickerStage = showEditor && !s.recognizing && activeFood ? {
+      multi: s.foods.length > 1,
+      name: activeFood.name.trim() || "未命名餐品",
+      cutout: JSON.stringify(activeFood.cutout || null),
+      kcalText: activeFood.kcal !== "" && Number.isFinite(Number(activeFood.kcal)) ? Math.round(Number(activeFood.kcal)) + " kcal" : "",
+      note: activeFood.note || "",
+      hasNote: Boolean((activeFood.note || "").trim()),
+      emptyNote: String(!(activeFood.note || "").trim()),
+      moodIcon: activeMood ? activeMood.icon : "",
+      moodLabel: activeMood ? activeMood.label : "",
+      auraStyle: "background:" + (activeMood ? activeMood.aura : "radial-gradient(ellipse 80% 60% at 50% 34%, rgba(169, 150, 242, 0.12), transparent 68%)"),
+      charmStyle: activeMood ? "background:" + activeMood.bg : "",
+      pillStyle: activeMood ? "background:" + activeMood.bg + ";color:" + activeMood.text : "",
+      setNote: (event) => {
+        const value = event.target.value.slice(0, 24);
+        this.changeFoods(s.foods.map((item, i) => i === activeIdx ? { ...item, note: value } : item));
+      },
+      clearNote: () => this.changeFoods(s.foods.map((item, i) => i === activeIdx ? { ...item, note: "" } : item)),
+      tabs: s.foods.map((f, i) => {
+        const m = FoodStickers.moodById(f.mood);
+        return {
+          name: f.name.trim() || ("餐品 " + (i + 1)),
+          active: String(i === activeIdx),
+          moodIcon: m ? m.icon : "",
+          dotStyle: m ? "background:" + m.bg : "",
+          pick: () => this.setState({ activeStickerIndex: i })
+        };
+      }),
+      moods: FoodStickers.moods.map((m) => ({
+        icon: m.icon, label: m.label,
+        active: String(activeFood.mood === m.id),
+        pick: () => this.changeFoods(s.foods.map((item, i) => i === activeIdx ? { ...item, mood: item.mood === m.id ? null : m.id } : item))
+      })),
+      phrases: FoodStickers.quickNotes.map((text) => ({
+        text,
+        pick: () => this.changeFoods(s.foods.map((item, i) => i === activeIdx ? { ...item, note: text } : item))
+      }))
+    } : null;
     return {
+      stickerStage,
       goalFeedback,
       foodRows: s.foods.map((f, index) => ({
         index, name: f.name, heading: f.name || "未命名餐品", kcal: f.kcal, reviewReason: f.reviewReason, cutout: JSON.stringify(f.cutout),

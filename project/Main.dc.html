@@ -7,19 +7,19 @@
 <meta name="apple-mobile-web-app-title" content="好好吃饭">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/app-180.png?v=20261123">
-<link rel="stylesheet" href="./mobile.css?v=20261208-1">
+<link rel="stylesheet" href="./mobile.css?v=20261208-2">
 <title>好好吃饭 周视图</title>
 <script src="./support.js?v=20261125"></script>
-<script src="./journal.js?v=20261203-3"></script>
+<script src="./journal.js?v=20261208-1"></script>
 <script src="./meal-slots.js?v=20261201-1"></script>
 <script src="./interactions.js?v=20261125"></script>
 <script src="./navigation.js?v=20261203-2"></script>
 <script src="./nutrition-visual.js?v=20261127-1"></script>
-<script src="./app-icons.js?v=20261202-1"></script>
-<script src="./food-stickers.js?v=20261127-1"></script>
+<script src="./app-icons.js?v=20261208-1"></script>
+<script src="./food-stickers.js?v=20261208-1"></script>
 <script src="./insights.js?v=20261203-3"></script>
 <script src="./goal-visuals.js?v=20261204-3"></script>
-<script src="./record-sheets.js?v=20261208-1"></script>
+<script src="./record-sheets.js?v=20261208-2"></script>
 <script src="./week-share.js?v=20261202-1"></script>
 </head>
 <body>
@@ -228,9 +228,10 @@ a{color:#2A2633;text-decoration:none}a:hover{color:#000000}
                 <sc-for list="{{g.stickers}}" as="f">
                   <button type="button" class="week-board-sticker" style="{{f.style}}" onClick="{{f.pick}}" aria-pressed="{{f.active}}" data-dim="{{f.dim}}" aria-label="{{f.label}}">
                     <sc-if value="{{f.kcalText}}"><span class="sticker-kcal-top">{{f.kcalText}}</span></sc-if>
-                    <span class="week-board-art" aria-hidden="true"><food-sticker photo="{{f.photo}}" cutout="{{f.cutout}}" name="{{f.name}}"></food-sticker><sc-for list="{{f.marks}}" as="mk"><span class="sticker-focus-mark" data-mark="{{mk.key}}"><hh-icon name="{{mk.key}}" size="14"></hh-icon></span></sc-for></span>
+                    <span class="week-board-art" aria-hidden="true"><food-sticker photo="{{f.photo}}" cutout="{{f.cutout}}" name="{{f.name}}"></food-sticker><sc-for list="{{f.marks}}" as="mk"><span class="sticker-focus-mark" data-mark="{{mk.key}}"><hh-icon name="{{mk.key}}" size="14"></hh-icon></span></sc-for><sc-if value="{{f.moodIcon}}"><span class="sticker-mood-charm" style="{{f.charmStyle}}"><hh-icon name="{{f.moodIcon}}" size="15"></hh-icon></span></sc-if></span>
                     <span class="week-board-caption">
                       <strong>{{f.name}}</strong>
+                      <sc-if value="{{f.note}}"><span class="sticker-caption-wrap"><span class="sticker-caption-tip" style="{{f.tipStyle}}"></span><span class="sticker-caption-tag" style="{{f.noteStyle}}">{{f.note}}</span></span></sc-if>
                       <sc-if value="{{f.partial}}"><small>部分已抠</small></sc-if>
                     </span>
                   </button>
@@ -257,6 +258,15 @@ a{color:#2A2633;text-decoration:none}a:hover{color:#000000}
               <strong>{{dish.kcal}}<sc-if value="{{dish.hasEnergy}}"><small> kcal</small></sc-if></strong>
               <button type="button" class="dish-card-close" onClick="{{clearFood}}" aria-label="收起{{dish.name}}的营养"><hh-icon name="close" size="16"></hh-icon></button>
             </header>
+            <div class="dish-card-mood-row">
+              <sc-if value="{{dish.moodIcon}}">
+                <span class="dish-card-mood-pill" style="{{dish.moodStyle}}"><hh-icon name="{{dish.moodIcon}}" size="14"></hh-icon>{{dish.moodLabel}}</span>
+              </sc-if>
+              <sc-if value="{{dish.note}}">
+                <span class="dish-card-note">{{dish.note}}</span>
+              </sc-if>
+              <button type="button" class="dish-card-mood-edit" onClick="{{dish.editMood}}">{{dish.moodActionLabel}}</button>
+            </div>
             <dl class="dish-card-macros">
               <sc-for list="{{dish.macros}}" as="m">
                 <div style="{{m.color}}"><dt>{{m.label}}</dt><dd>{{m.value}}</dd></div>
@@ -455,6 +465,7 @@ class Component extends DCLogic {
   async openSheet(kind, value) {
     const done = await (kind === "exercise" ? RecordSheets.exercise(this.state.date)
       : kind === "weight" ? RecordSheets.weight(this.state.date)
+      : kind === "stickerMood" ? RecordSheets.stickerMood(value)
       : kind === "feelings" ? RecordSheets.feelings(value)
       : kind === "customState" ? RecordSheets.customState(this.state.date)
       : RecordSheets.note(this.state.date));
@@ -487,8 +498,16 @@ class Component extends DCLogic {
       const rotation = (index % 2 ? 1 : -1) * (2 + (hash % 5));
       const visual = NutritionVisual.serving(food.energy, food.nutrients);
       const marks = NutritionVisual.focusMarks(food);
+      const moodMeta = food.moodMeta || null;
+      const tagBg = moodMeta ? moodMeta.bg : "#F6F4EF";
+      const tagText = moodMeta ? moodMeta.text : "#6E6878";
       return {
         ...food, active, visual, marks,
+        moodIcon: moodMeta ? moodMeta.icon : "",
+        charmStyle: moodMeta ? "background:" + moodMeta.bg : "",
+        note: food.note || "",
+        tipStyle: "border-bottom-color:" + tagBg,
+        noteStyle: "background:" + tagBg + ";color:" + tagText,
         dim: this.state.foodKey && !active ? "true" : "false",
         kcalText: NutritionVisual.known(food.energy) ? visual.kcal : "",
         label: [food.label, ...marks.map((mark) => mark.label)].join("，"),
@@ -613,12 +632,19 @@ class Component extends DCLogic {
         ).filter(Boolean);
         if (icons.length) history = { count: matched.count, icons };
       }
+      const dishMood = selectedFood.moodMeta || null;
       dish = {
         tip, history,
         name: selectedFood.name, editHref: selectedFood.editHref,
         hasEnergy: NutritionVisual.known(selectedFood.energy),
         kcal: NutritionVisual.known(selectedFood.energy) ? Number(selectedFood.energy).toLocaleString("en-US") : "—",
-        macros: summary.macros, focus: summary.focus
+        macros: summary.macros, focus: summary.focus,
+        moodIcon: dishMood ? dishMood.icon : "",
+        moodLabel: dishMood ? dishMood.label : "",
+        moodStyle: dishMood ? "background:" + dishMood.bg + ";color:" + dishMood.text : "",
+        note: selectedFood.note || "",
+        moodActionLabel: dishMood || selectedFood.note ? "改气泡/心情" : "+ 心情与气泡",
+        editMood: () => this.openSheet("stickerMood", { mealId: selectedFood.mealId, foodIndex: selectedFood.foodIndex, name: selectedFood.name })
       };
     }
     const hasSupply = percentages.some((value) => value > 0);

@@ -547,5 +547,93 @@
     } });
   }
 
-  window.RecordSheets = { exercise, feelings, note, customState, weight };
+  function stickerMood({ mealId, foodIndex, name }) {
+    const key = "hhcf-meal-v2:" + mealId;
+    let meal = null;
+    try { meal = JSON.parse(localStorage.getItem(key) || "null"); } catch {}
+    if (!meal || !Array.isArray(meal.foods) || !meal.foods[foodIndex]) return Promise.resolve(false);
+    const targetFood = meal.foods[foodIndex];
+    const dishName = name || targetFood.name || "餐品";
+
+    return JournalUI.openSheet({ title: dishName, className: "rb-sheet rb-sticker-mood", render(sheet, close) {
+      let mood = targetFood.mood || null;
+      let note = targetFood.note || "";
+
+      const aura = el("div", "rb-sm-aura");
+      aura.setAttribute("aria-hidden", "true");
+      sheet.prepend(aura);
+
+      const h2 = sheet.querySelector("h2");
+      const head = el("div", "rb-sm-head");
+      const closeBtn = button("", "rb-w-close", () => close(false));
+      closeBtn.setAttribute("aria-label", "关闭");
+      closeBtn.append(icon("close", 14));
+      head.append(h2, closeBtn);
+
+      const bubbleShell = el("div", "rb-sm-bubble-shell");
+      const bubble = el("div", "rb-sm-bubble");
+      const input = el("input", "rb-sm-input");
+      input.type = "text";
+      input.maxLength = 24;
+      input.value = note;
+      input.placeholder = "给「" + dishName + "」加一句小气泡…";
+      input.setAttribute("aria-label", "贴纸气泡描述");
+      const clearBtn = button("×", "rb-sm-clear", () => { note = ""; input.value = ""; sync(); input.focus(); });
+      clearBtn.setAttribute("aria-label", "清除气泡");
+      bubble.append(input, clearBtn);
+      bubbleShell.append(bubble);
+
+      const dock = el("div", "rb-sm-dock");
+      dock.setAttribute("role", "group");
+      dock.setAttribute("aria-label", "选择贴纸心情");
+      const moodBtns = FoodStickers.moods.map((m) => {
+        const b = button("", "rb-sm-react", () => {
+          mood = mood === m.id ? null : m.id;
+          sync();
+        });
+        b.dataset.mood = m.id;
+        b.setAttribute("aria-label", m.label);
+        b.title = m.label;
+        b.append(icon(m.icon, 22));
+        dock.append(b);
+        return b;
+      });
+
+      const moodLabel = el("p", "rb-sm-mood-label");
+
+      const sparks = el("div", "rb-sm-sparks");
+      for (const text of FoodStickers.quickNotes) {
+        sparks.append(button(text, "rb-sm-spark", () => { note = text; input.value = text; sync(); }));
+      }
+
+      const save = () => {
+        try {
+          const ok = Journal.updateFoodMeta(mealId, foodIndex, { mood, note: input.value });
+          close(Boolean(ok));
+        } catch {
+          close(false);
+        }
+      };
+
+      const saveBtn = button("贴好了", "rb-w-save", save);
+
+      const sync = () => {
+        const m = FoodStickers.moodById(mood);
+        aura.style.background = m ? m.aura : "radial-gradient(ellipse 80% 60% at 50% 10%, rgba(169, 150, 242, 0.14), transparent 68%)";
+        bubble.dataset.empty = String(!input.value.trim());
+        clearBtn.style.display = input.value ? "inline-flex" : "none";
+        moodLabel.textContent = m ? "当前心情：" + m.label : "点一下选个小挂件（可不选）";
+        moodBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mood === mood)));
+      };
+
+      input.addEventListener("input", () => { note = input.value; sync(); });
+      input.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); save(); } });
+
+      sheet.append(head, bubbleShell, dock, moodLabel, sparks, saveBtn);
+      sync();
+      return input;
+    } });
+  }
+
+  window.RecordSheets = { exercise, feelings, note, customState, weight, stickerMood };
 })();

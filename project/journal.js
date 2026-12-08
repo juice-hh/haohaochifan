@@ -773,6 +773,26 @@ const Journal = (() => {
     photoURLs.clear();
   }
 
+  function updateFoodMeta(mealId, foodIndex, { mood = null, note = "" } = {}) {
+    const key = mealPrefix + mealId;
+    const raw = readJSON(localStorage, key);
+    if (!raw || !Array.isArray(raw.foods) || !raw.foods[foodIndex]) return false;
+    const foods = raw.foods.map((item, idx) => {
+      if (idx !== foodIndex) return item;
+      const next = { ...item };
+      if (mood) next.mood = mood;
+      else delete next.mood;
+      const cleaned = String(note || "").trim().slice(0, 30);
+      if (cleaned) next.note = cleaned;
+      else delete next.note;
+      return next;
+    });
+    localStorage.setItem(key, JSON.stringify({ ...raw, foods }));
+    mealsByDate = undefined;
+    window.dispatchEvent(new Event("journalchange"));
+    return true;
+  }
+
   return {
     states, stateTones, afternoonOptions, mealFeelings, exerciseTypes, quickExercises, periodFlows, periodFeelings, habitOptions,
     stateOn, saveState, customStateOn, saveCustomState, lastCustomState, dayStateMeta, afternoonOn, saveAfternoon, feelingsFor, saveFeelings,
@@ -785,7 +805,7 @@ const Journal = (() => {
     readPhotoDraft: (id) => accessPhotos("readonly", (store) => store.get("draft:" + id)),
     writePhotoDraft: (id, draft) => accessPhotos("readwrite", (store) => store.put(draft, "draft:" + id)),
     clearPhotoDraft: (id) => accessPhotos("readwrite", (store) => store.delete("draft:" + id)),
-    getMeal, mealMacros, mealFocusNutrient, dayFocusNutrients, photoFor, saveMeal, deleteMeal, pendingUndo, undoDelete, recentMealDays,
+    getMeal, mealMacros, mealFocusNutrient, dayFocusNutrients, photoFor, saveMeal, updateFoodMeta, deleteMeal, pendingUndo, undoDelete, recentMealDays,
     dietFocuses, focusNutrients, readDietFocus, saveDietFocus,
     savedWeight, previousWeight, latestWeight, saveWeight, weightLimits, parseWeight, formatWeight,
     readGoal, saveGoal, movementOn, saveMovement, planStickers, plansOn, togglePlan,

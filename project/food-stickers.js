@@ -3,6 +3,17 @@
   const finite = (value) => typeof value === 'number' && Number.isFinite(value);
   const amount = (value) => finite(value) && value >= 0 && value <= 10000 ? value : null;
   const nutrientLabels = { carb: '碳水', pro: '蛋白质', fat: '脂肪', ...Journal.focusNutrients };
+  const moods = [
+    { id: 'happy', icon: 'mood_happy', label: '开心', bg: '#FFF3D6', text: '#9A6816', aura: 'radial-gradient(ellipse 80% 60% at 50% 34%, rgba(246, 205, 114, 0.22), transparent 68%)' },
+    { id: 'healed', icon: 'mood_healed', label: '治愈', bg: '#E7F6EE', text: '#2D7D54', aura: 'radial-gradient(ellipse 80% 60% at 50% 34%, rgba(124, 201, 160, 0.24), transparent 68%)' },
+    { id: 'chill', icon: 'mood_chill', label: '松弛', bg: '#EBF3FF', text: '#4472B8', aura: 'radial-gradient(ellipse 80% 60% at 50% 34%, rgba(140, 186, 245, 0.22), transparent 68%)' },
+    { id: 'satisfied', icon: 'mood_satisfied', label: '满足', bg: '#FFEBE3', text: '#B65A38', aura: 'radial-gradient(ellipse 80% 60% at 50% 34%, rgba(245, 168, 138, 0.24), transparent 68%)' },
+    { id: 'tired', icon: 'mood_tired', label: '有点累', bg: '#EFEBFB', text: '#5B48B8', aura: 'radial-gradient(ellipse 80% 60% at 50% 34%, rgba(169, 150, 242, 0.24), transparent 68%)' },
+    { id: 'craving', icon: 'mood_craving', label: '嘴馋', bg: '#FDEAF1', text: '#C94B7C', aura: 'radial-gradient(ellipse 80% 60% at 50% 34%, rgba(240, 152, 184, 0.24), transparent 68%)' }
+  ];
+  const moodMap = Object.fromEntries(moods.map(m => [m.id, m]));
+  const moodById = (id) => (id && moodMap[id]) || null;
+  const quickNotes = ['超好吃！', '自己做的', '续命神器', '罪恶但快乐'];
   function box(value) {
     if (!value || !['x','y','width','height'].every(k=>finite(value[k]))) return null;
     const {x,y,width,height}=value;
@@ -15,13 +26,19 @@
       ? {mask:value.mask,box:region,score:finite(value.score)?value.score:0,edgeVersion:value.edgeVersion===1?1:0} : null;
   }
   function normalize(items) {
-    return Array.isArray(items) ? items.slice(0,16).filter(f=>f&&typeof f.name==='string').map(f=>({
-      name:f.name.slice(0,60), kcal:amount(f.kcal), box:box(f.box), contour:[], cutout:cutout(f.cutout), reviewReason:typeof f.reviewReason==='string'?f.reviewReason.slice(0,180):'',
-      ...(typeof f.refinedCarb==='boolean'&&(f.refinedName===undefined||f.refinedName===f.name)?{refinedCarb:f.refinedCarb,refinedName:String(f.refinedName??f.name).slice(0,60)}:{}),
-      ...(f.nutrients && typeof f.nutrients === 'object' ? {
-        nutrients: Object.fromEntries(Object.keys(nutrientLabels).map(key => [key, amount(f.nutrients[key])]))
-      } : {})
-    })) : [];
+    return Array.isArray(items) ? items.slice(0,16).filter(f=>f&&typeof f.name==='string').map(f=>{
+      const mood = typeof f.mood === 'string' && moodMap[f.mood] ? f.mood : null;
+      const note = typeof f.note === 'string' ? f.note.trim().slice(0, 30) : '';
+      return {
+        name:f.name.slice(0,60), kcal:amount(f.kcal), box:box(f.box), contour:[], cutout:cutout(f.cutout), reviewReason:typeof f.reviewReason==='string'?f.reviewReason.slice(0,180):'',
+        ...(mood ? { mood } : {}),
+        ...(note ? { note } : {}),
+        ...(typeof f.refinedCarb==='boolean'&&(f.refinedName===undefined||f.refinedName===f.name)?{refinedCarb:f.refinedCarb,refinedName:String(f.refinedName??f.name).slice(0,60)}:{}),
+        ...(f.nutrients && typeof f.nutrients === 'object' ? {
+          nutrients: Object.fromEntries(Object.keys(nutrientLabels).map(key => [key, amount(f.nutrients[key])]))
+        } : {})
+      };
+    }) : [];
   }
   function groups(meals,date,via='week') {
     return meals.map(meal=>{
@@ -32,7 +49,7 @@
         hasFoods:foods.length>0, missingFoods:!foods.length,
         editHref:Journal.link('Record',date,{edit:meal.id,from:'day',via}),
         wholeKcal:Number.isFinite(meal.kcal)?'整餐约 '+Math.round(meal.kcal)+' kcal':'整餐热量未填写',
-        foods:foods.map(f=>{
+        foods:foods.map((f, foodIndex)=>{
           const sameServing = foods.length === 1 && f.kcal !== null && Number.isFinite(meal.kcal) &&
             Math.round(f.kcal) === Math.round(meal.kcal);
           const stored = f.nutrients ?? {};
@@ -44,6 +61,8 @@
           }
           const kcal = f.kcal===null?'热量待补充':'约 '+ Math.round(f.kcal)+' kcal';
           return {name:f.name,photo,box:JSON.stringify(f.box),cutout:JSON.stringify(f.cutout),
+            mealId: meal.id, foodIndex,
+            mood: f.mood || null, moodMeta: moodById(f.mood), note: f.note || '',
             energy:f.kcal, nutrients, refinedCarb:NutritionVisual.isRefinedCarb(f),
             hasSticker:!!photo&&!!f.cutout, partial:!!f.cutout&&!!f.reviewReason,
             kcal, label:f.name+'，'+(f.kcal===null?kcal:'约 '+ Math.round(f.kcal)+' 千卡')};
@@ -490,5 +509,5 @@
     });
   }
 
-  window.FoodStickers={nutrientLabels,normalize,groups,selectRegion,segment,generate,cancel,progressText,recognitionPhoto,contactSheet,candidateTiles,mergeMasks,applyMatches};
+  window.FoodStickers={nutrientLabels,moods,moodById,quickNotes,normalize,groups,selectRegion,segment,generate,cancel,progressText,recognitionPhoto,contactSheet,candidateTiles,mergeMasks,applyMatches};
 })();

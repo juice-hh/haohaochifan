@@ -150,3 +150,253 @@
 .record-screen .record-feeling-chip[data-tone="good"][aria-pressed="true"] { background: #E3F3EA; color: #2E7A57; }
 .record-screen .record-feeling-chip[data-tone="warn"][aria-pressed="true"] { background: #FCEADE; color: #B5541C; }
 @media (max-width: 359px) { .record-meta { gap: 4px; } .record-date { padding: 0 4px; font-size: 14px; } .record-meta .record-kind { padding: 0 4px; font-size: 14px; } .record-time-chip { padding: 0 7px; font-size: 12.5px; } }
+
+
+/* ---------- Playful Per-Sticker Dress-Up Stage (Bubble + Mood Reaction Dock) ---------- */
+.sticker-dress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sticker-mini-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 4px;
+  scrollbar-width: none;
+}
+.sticker-mini-tabs::-webkit-scrollbar { display: none; }
+.sticker-mini-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  background: rgba(255, 255, 255, 0.72);
+  color: #7A7485;
+  font: 700 12px/1.2 -apple-system, "PingFang SC", sans-serif;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.sticker-mini-tab[aria-selected="true"] {
+  background: #FFFFFF;
+  color: #2A2633;
+  border-color: rgba(122, 102, 224, 0.38);
+  box-shadow: 0 4px 12px rgba(56, 46, 36, 0.06);
+}
+.sticker-mini-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sticker-dress-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 30px;
+  background: #FFFFFF;
+  box-shadow: 0 14px 36px rgba(56, 46, 36, 0.06), 0 2px 6px rgba(56, 46, 36, 0.02);
+  padding: 20px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.sticker-stage-aura {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: background 0.35s ease;
+}
+.sticker-dress-stage > *:not(.sticker-stage-aura) {
+  position: relative;
+  z-index: 1;
+}
+
+.sticker-speech-shell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 6px;
+  max-width: 100%;
+}
+.sticker-speech-bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #FFFDF9;
+  border: 1px solid rgba(56, 46, 36, 0.08);
+  box-shadow: 0 8px 22px rgba(56, 46, 36, 0.07), 0 1px 3px rgba(56, 46, 36, 0.03);
+  transition: all 0.18s ease;
+  max-width: 100%;
+}
+.sticker-speech-bubble[data-empty="true"] {
+  border: 1.5px dashed #DDD6EA;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: none;
+}
+.sticker-speech-bubble:focus-within {
+  border: 1.5px solid #B6A6F2;
+  background: #FFFFFF;
+  box-shadow: 0 10px 24px rgba(122, 102, 224, 0.14);
+}
+.sticker-bubble-input {
+  border: 0;
+  background: transparent;
+  outline: none;
+  font: 700 13px/1.35 -apple-system, "PingFang SC", sans-serif;
+  color: #2A2633;
+  width: min(192px, 56vw);
+  text-align: center;
+}
+.sticker-bubble-input::placeholder {
+  color: #AFA8B9;
+  font-weight: 600;
+}
+.sticker-bubble-clear {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 0;
+  background: #EFECE6;
+  color: #8E8796;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex: none;
+}
+.sticker-bubble-tail {
+  display: block;
+  margin-top: -1px;
+}
+
+.sticker-stage-art {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 4px 0 2px;
+}
+.sticker-stage-art food-sticker {
+  width: 112px;
+  height: 112px;
+}
+.sticker-stage-charm {
+  position: absolute;
+  right: -4px;
+  bottom: 4px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 6px 14px rgba(42, 38, 51, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: stickerCharmPop 0.3s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes stickerCharmPop {
+  0% { transform: scale(0.4) rotate(-14deg); }
+  70% { transform: scale(1.18) rotate(5deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+.sticker-stage-shadow {
+  width: 76px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(56, 46, 36, 0.12) 0%, transparent 72%);
+  margin-top: -4px;
+}
+.sticker-stage-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.sticker-stage-meta strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: #2A2633;
+}
+.sticker-stage-sep { color: #DDD6CC; }
+.sticker-stage-kcal {
+  font: 700 12.5px/1.2 var(--hh-num);
+  color: #8E8796;
+}
+.sticker-stage-mood-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.sticker-reaction-dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 7px;
+  margin-top: 14px;
+  border-radius: 999px;
+  background: #FAF8F4;
+  border: 1px solid rgba(56, 46, 36, 0.05);
+  box-shadow: inset 0 1px 2px rgba(56, 46, 36, 0.03);
+}
+.sticker-react-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(.34,1.56,.64,1), background 0.15s ease, box-shadow 0.15s ease;
+}
+.sticker-react-btn[aria-pressed="true"] {
+  background: #FFFFFF;
+  transform: scale(1.12) translateY(-2px);
+  box-shadow: 0 5px 14px rgba(56, 46, 36, 0.10), inset 0 0 0 1.5px rgba(122, 102, 224, 0.36);
+}
+.sticker-spark-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.sticker-spark-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 1px solid #ECE7DF;
+  color: #746E80;
+  font: 700 11px/1.2 -apple-system, "PingFang SC", sans-serif;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.sticker-spark-pill:active {
+  border-color: #C7B9F4;
+  color: #5B48B8;
+  background: #F8F5FE;
+}
+
+@media (max-width: 350px) {
+  .sticker-react-btn { width: 35px; height: 35px; }
+  .sticker-dress-stage { padding: 16px 12px 16px; }
+}
